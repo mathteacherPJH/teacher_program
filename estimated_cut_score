@@ -99,12 +99,12 @@ const cntQ=s=>String(s||'').split(/[,\s]+/).filter(Boolean).reduce((a,t)=>{const
 const mat=()=>LV.map(()=>['','','','','','']);
 
 function sample(){return{year:'2026',sem:'1',grade:'1',subj:'',type:'c',w:['35','35','30'],full:'100',
- ex:[{cats:[['4','17.8'],['6','30.7'],['2','11.5'],['2','12'],['3','20'],['1','8']],tn:['교사1'],rounds:[[mat()]],fixed:0,mode:'d',d:['83.25','72.10','60.35','48.70','35.20']},
+ ex:[{cats:[['4','17.8'],['6','30.7'],['2','11.5'],['2','12'],['3','20'],['1','8']],tn:['교사1'],rounds:[[mat()],[mat()]],fixed:0,mode:'d',d:['83.25','72.10','60.35','48.70','35.20']},
      {cats:[['4','17.8'],['6','30.7'],['2','11.5'],['2','12'],['3','20'],['1','8']],tn:['교사1','교사2'],
-      rounds:[[mat(),mat()]],fixed:0,mode:'c',d:['','','','','']}],
+      rounds:[[mat(),mat()],[mat(),mat()]],fixed:0,mode:'c',d:['','','','','']}],
  pf:[{n:'수학 탐구 보고서',m:'15',c:['13','11','9','7','4']},{n:'문제해결 발표',m:'15',c:['14','12','10','8','5']}],
- roster:'',tg:null,ui:{step:'ex',k:1,round:0,t:0,sub:'in',fsub:'fin'}}}
-function blankEx(){return{cats:CT.map(()=>['','']),tn:['교사1'],rounds:[[mat()]],fixed:0,mode:'c',d:['','','','','']}}
+ roster:'',tg:null,ui:{step:'ex',k:0,round:0,t:0,sub:'in',fsub:'fin'}}}
+function blankEx(){return{cats:CT.map(()=>['','']),tn:['교사1'],rounds:[[mat()],[mat()]],fixed:0,mode:'c',d:['','','','','']}}
 function blank(){const s=sample();s.ex=[blankEx(),blankEx()];s.pf=[{n:'영역1',m:'30',c:['','','','','']}];s.subj='';s.ui.k=0;return s}
 let S;try{S=JSON.parse(localStorage.getItem('cutscore-neis-v1'))}catch(e){}
 if(!S||!S.ex||!S.ui)S=sample();
