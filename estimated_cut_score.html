@@ -103,11 +103,13 @@ function sample(){return{year:'2026',sem:'1',grade:'1',subj:'',type:'c',w:['35',
      {cats:[['4','17.8'],['6','30.7'],['2','11.5'],['2','12'],['3','20'],['1','8']],tn:['교사1','교사2'],
       rounds:[[mat(),mat()],[mat(),mat()]],fixed:0,mode:'c',d:['','','','','']}],
  pf:[{n:'수학 탐구 보고서',m:'15',c:['13','11','9','7','4']},{n:'문제해결 발표',m:'15',c:['14','12','10','8','5']}],
- roster:'',tg:null,ui:{step:'ex',k:0,round:0,t:0,sub:'in',fsub:'fin'}}}
+ roster:'',tg:null,rv:rvDef(),ui:{step:'ex',k:0,round:0,t:0,sub:'in',fsub:'fin'}}}
+const rvDef=()=>({tg:'fin',T:['90','80','70','60','40'],X:[['','','','',''],['','','','','']],use:['rev','rev'],ar:0});
 function blankEx(){return{cats:CT.map(()=>['','']),tn:['교사1'],rounds:[[mat()],[mat()]],fixed:0,mode:'c',d:['','','','','']}}
 function blank(){const s=sample();s.ex=[blankEx(),blankEx()];s.pf=[{n:'영역1',m:'30',c:['','','','','']}];s.subj='';s.ui.k=0;return s}
 let S;try{S=JSON.parse(localStorage.getItem('cutscore-neis-v1'))}catch(e){}
 if(!S||!S.ex||!S.ui)S=sample();
+if(!S.rv)S.rv=rvDef();
 S.ex.forEach(e=>e.cats.forEach(c=>{if(/[,\s~-]/.test(String(c[0]).trim()))c[0]=String(cntQ(c[0]))}));
 const save=()=>{try{localStorage.setItem('cutscore-neis-v1',JSON.stringify(S))}catch(e){}};
 const nL=()=>S.type==='c'?5:4;
@@ -125,7 +127,7 @@ const srcTxt=e=>e.mode==='d'?'직접 입력값':`${Math.min(e.fixed,e.rounds.len
 /* 단계 · 조회조건 */
 const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="12" width="18" height="8" rx="1"/><path d="M7 12V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6M9 8h6"/></svg>';
 const icoD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 19h4"/></svg>';
-function steps(){const st=[['ex','정기시험추정분할점수산출관리',ico],['pf','수행평가추정분할점수산출관리',ico],['fn','학기말 추정분할점수산출',icoD]];
+function steps(){const st=[['ex','정기시험추정분할점수산출관리',ico],['pf','수행평가추정분할점수산출관리',ico],['fn','학기말 추정분할점수산출',icoD],['rv','정답률 역산 도우미',icoD]];
  $('steps').innerHTML=st.map((s,i)=>`${i?'<span class="ar">▶</span>':''}<button data-step="${s[0]}" class="${S.ui.step===s[0]?'on':''}">${s[2]}${s[1]}</button>`).join('')}
 function sel(id,val,opts){return `<select class="req" id="${id}">${opts.map(o=>`<option value="${esc(o[0])}"${String(val)===String(o[0])?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`}
 function filter(){
@@ -137,7 +139,7 @@ function filter(){
   <div class="fld"><label>*과목</label><div class="ctl" style="width:140px"><input class="req" id="f_subj" value="${esc(S.subj)}" placeholder="과목명"></div></div>`;
  if(u.step==='ex')h+=`<div class="fld"><label>*라운드</label><div class="ctl">${sel('f_round',u.round,e.rounds.map((_,i)=>[i,i+1]))}</div></div>
 `;
- if(u.step==='fn')h+=`<div class="fld"><label>*정기시험 만점</label><div class="ctl"><input class="req" id="f_full" value="${esc(S.full)}" inputmode="decimal"></div></div>`;
+ if(u.step==='fn'||u.step==='rv')h+=`<div class="fld"><label>*정기시험 만점</label><div class="ctl"><input class="req" id="f_full" value="${esc(S.full)}" inputmode="decimal"></div></div>`;
  h+=`<div class="fend"><button class="bq" data-a="query">🔍︎ 조회</button></div>`;
  $('filter').innerHTML=h;
 }
@@ -247,10 +249,99 @@ function fnView(){
  return h;
 }
 
+/* 정답률 역산 */
+const DOFF=[10,0,-10,10,0,-10];
+const blankV=v=>v===''||v==null;
+// 한 시험·한 수준: 교사별 정답률(격자 st, 위 수준 이하, 쉬움≥보통≥어려움)로 평균 분할점수를 X에 가깝게
+function solveLevel(e,X,prev,st){
+ const nt=e.tn.length,P=e.cats.map(c=>num(c[1])),act=P.map(p=>p>0);
+ const cl=v=>Math.min(Math.max(v,0),100),cap=(t,ci)=>prev?prev[t][ci]:100;
+ const val=b=>P.reduce((a,p,ci)=>a+p*cl(b+DOFF[ci])/100,0);
+ let lo=-20,hi=120;for(let i=0;i<50;i++){const m=(lo+hi)/2;val(m)<X?lo=m:hi=m}
+ const r=e.tn.map((_,t)=>P.map((p,ci)=>act[ci]?Math.min(cl(Math.round(cl(lo+DOFF[ci])/st)*st),cap(t,ci)):0));
+ const tc=t=>r[t].reduce((s,v,ci)=>s+P[ci]*v/100,0);
+ const okCell=(t,ci,v)=>{if(v<0||v>cap(t,ci))return false;const g=ci-ci%3;for(let j=g;j<g+3;j++){if(!act[j]||j===ci)continue;if(j<ci&&r[t][j]<v)return false;if(j>ci&&r[t][j]>v)return false}return true};
+ // ts 교사들만 움직여 그 교사들 분할점수 평균을 X에 가깝게 (값을 한 칸씩 바꾸는 탐욕법)
+ const fit=ts=>{for(let it=0;it<1000;it++){const cur=ts.reduce((a,t)=>a+tc(t),0)/ts.length,d0=Math.abs(cur-X);let best=null;
+  for(const t of ts)for(let ci=0;ci<6;ci++){if(!act[ci])continue;for(const sv of[st,-st]){const v=r[t][ci]+sv;if(!okCell(t,ci,v))continue;const d=Math.abs(cur+P[ci]*sv/100/ts.length-X);if(d<d0-1e-9&&(!best||d<best.d-1e-9))best={t,ci,v,d}}}
+  if(!best)break;r[best.t][best.ci]=best.v}};
+ const all=e.tn.map((_,t)=>t);all.forEach(t=>fit([t]));fit(all);
+ return{r,cut:r2(all.reduce((a,t)=>a+tc(t),0)/nt)};
+}
+function solveExam(e,X){const n=nL(),U=S.unit==='1'?1:5,act=e.cats.map(c=>num(c[1])>0);let prev=null;const lv=[];
+ for(let l=0;l<n;l++){const o=solveLevel(e,X[l],prev,l<4?U:1);lv.push(o);prev=o.r}
+ return{X,a:lv.map(o=>o.cut),r:lv.map(o=>o.r.map(row=>row.map((v,ci)=>act[ci]?v:''))),max:e.cats.reduce((a,c)=>a+num(c[1]),0)}}
+function rvPlan(){
+ const n=nL(),FF=F(),w=S.w.map(num),R=S.rv,warn=[];
+ const tgt=LV.map((_,l)=>R.tg==='fin'?num(R.T[l])/100:([0,1].map(k=>R.X[k][l]).filter(v=>!blankV(v)).reduce((a,v,_,A)=>a+num(v)/FF/A.length,0)||FIX[l]/100));
+ const pfFilled=S.pf.every(a=>LV.slice(0,n).every((_,l)=>!blankV(a.c[l])));
+ const pfS=S.pf.map(a=>{const m=num(a.m);let last=m;return LV.map((_,l)=>{if(l>=n)return'';const v=blankV(a.c[l])?Math.min(last,Math.round(tgt[l]*m)):num(a.c[l]);last=v;return v})});
+ const p=LV.map((_,l)=>pfS.reduce((a,x)=>a+num(x[l]),0));
+ const ex=[null,null],fixed=[0,1].map(k=>R.use[k]==='fix');
+ const fx=k=>exCut(S.ex[k]);
+ const tgOf=(k,l,other)=>{if(R.tg!=='fin')return num(R.X[k][l]);const rest=num(R.T[l])-p[l];
+  if(other==null)return fixed[1-k]?(rest-fx(1-k)[l]*w[1-k]/FF)*FF/(w[k]||1):rest*FF/((w[0]+w[1])||1);
+  return(rest-other[l]*w[1-k]/FF)*FF/(w[k]||1)};
+ const order=fixed[0]?[1]:fixed[1]?[0]:[0,1];
+ order.forEach((k,i)=>{const other=i?ex[order[0]].a:null;const X=LV.slice(0,n).map((_,l)=>tgOf(k,l,other));
+  const o=solveExam(S.ex[k],X);X.forEach((x,l)=>{if(x<0||x>o.max+1e-9)warn.push(`${k+1}차 ${LVF[l]}: 필요한 분할점수 ${f2(x)}점은 0~${f2(o.max)}점 범위 밖이라 맞출 수 없습니다.`)});ex[k]=o});
+ const a=k=>fixed[k]?fx(k):ex[k].a;
+ const fin=LV.slice(0,n).map((_,l)=>{const raw=a(0)[l]*w[0]/FF+a(1)[l]*w[1]/FF+p[l];return{raw,int:rI(raw)}});
+ return{n,p,pfS,pfFilled,ex,fixed,a,fin,warn}}
+function rvView(){
+ const P=rvPlan(),n=P.n,R=S.rv,ws=S.w.reduce((a,b)=>a+num(b),0),pm=S.pf.reduce((a,x)=>a+num(x.m),0);
+ const exN=['1차 시험','2차 시험'],hdL=LV.slice(0,n).map((_,l)=>`<th>${LVF[l]}</th>`).join('');
+ const nr=Math.max(S.ex[0].rounds.length,S.ex[1].rounds.length);
+ let h=`<div class="btns"></div><div class="sh" style="margin-top:0"><p class="cap" style="margin:0">반영비율·문항정보·교사 수·수행평가·목표 분할점수를 넣으면, 목표가 나오도록 교사별로 입력할 최소능력자 예상정답률을 계산합니다. 여기서 고친 값은 다른 화면과 같은 값입니다.</p><button class="bg" data-a="rvReset" style="flex:none">입력 초기화</button></div>
+ ${levelOpt(true)}
+ <div class="sh" style="margin-top:18px"><h2>① 반영비율 · 교사 수</h2></div>
+ <div class="tw"><table><thead><tr><th>고사/영역</th><th style="width:130px">반영비율(%)</th><th style="width:110px">교사 수</th><th>처리</th><th>현재 확정값 (${LVF.slice(0,n).join(' / ')})</th></tr></thead><tbody>
+ ${[0,1].map(k=>`<tr><td>${exN[k]}</td><td><input class="c" id="w_${k}" inputmode="decimal" value="${esc(S.w[k])}"></td><td><input class="c" id="rt_${k}" type="number" min="1" max="${MAXT}" value="${S.ex[k].tn.length}"></td><td><select class="req" id="ru_${k}" style="width:170px">${[['rev','정답률 역산'],['fix','확정값 그대로 사용']].map(o=>`<option value="${o[0]}"${R.use[k]===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td><td>${srcTxt(S.ex[k])}: ${exCut(S.ex[k]).slice(0,n).map(f2).join(' / ')}</td></tr>`).join('')}
+ <tr><td>수행평가</td><td><input class="c" id="w_2" inputmode="decimal" value="${esc(S.w[2])}"></td><td>-</td><td>영역 합계</td><td>-</td></tr></tbody>
+ <tfoot><tr><td>합계</td><td>${ws}</td><td colspan="3"></td></tr></tfoot></table></div>
+ ${ws!==100?`<p class="msg">반영비율 합계가 ${ws}%입니다.</p>`:''}
+ <div class="sh" style="margin-top:18px"><h2>② 문항정보표</h2></div>
+ <div class="tw"><table><thead><tr><th rowspan="2">문항구분</th><th rowspan="2">난이도</th><th colspan="2">1차 시험</th><th colspan="2">2차 시험</th></tr><tr><th>문항수</th><th>배점합</th><th>문항수</th><th>배점합</th></tr></thead><tbody>
+ ${CT.map((c,ci)=>`<tr>${ci%3===0?`<td rowspan="3">${c[0]}</td>`:''}<td>${c[1]}</td>${[0,1].map(k=>`<td><input class="c" id="rq_${k}_${ci}" inputmode="numeric" value="${esc(S.ex[k].cats[ci][0])}"></td><td><input class="c" id="rp_${k}_${ci}" inputmode="decimal" value="${esc(S.ex[k].cats[ci][1])}"></td>`).join('')}</tr>`).join('')}
+ </tbody><tfoot><tr><td colspan="2">합계</td>${[0,1].map(k=>`<td>${S.ex[k].cats.reduce((a,c)=>a+num(c[0]),0)}</td><td>${r2(S.ex[k].cats.reduce((a,c)=>a+num(c[1]),0))}</td>`).join('')}</tr></tfoot></table></div>
+ ${[0,1].filter(k=>Math.abs(S.ex[k].cats.reduce((a,c)=>a+num(c[1]),0)-F())>1e-6).map(k=>`<p class="msg">${exN[k]} 배점합 합계가 만점 ${F()}점과 다릅니다.</p>`).join('')}
+ <div class="sh" style="margin-top:18px"><h2>③ 수행평가 영역 · 배점</h2><span style="display:flex;gap:6px"><button class="bg" data-a="addA">영역추가</button><button class="bg" data-a="delA">선택영역삭제</button></span></div>
+ <div class="tw"><table><thead><tr><th rowspan="2" style="width:56px"><input type="checkbox" id="pfAll" aria-label="전체선택"></th><th rowspan="2">영역명</th><th rowspan="2">배점(만점)</th><th colspan="${n}">영역별 분할점수 (비우면 자동 제안)</th></tr><tr>${lvHead()}</tr></thead><tbody>
+ ${S.pf.map((a,i)=>`<tr><td><input type="checkbox" class="pfc" value="${i}" aria-label="선택"></td><td><input class="t" id="an_${i}" value="${esc(a.n)}"></td><td><input class="c" id="am_${i}" inputmode="decimal" value="${esc(a.m)}" style="max-width:90px"></td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="ac_${i}_${l}" inputmode="numeric" value="${esc(a.c[l])}" placeholder="${esc(P.pfS[i][l])}"></td>`).join('')}</tr>`).join('')}
+ </tbody><tfoot><tr><td></td><td>전체영역</td><td>${pm}</td>${P.p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr></tfoot></table></div>
+ ${pm!==num(S.w[2])?`<p class="msg">영역 배점 합(${pm})이 수행평가 반영비율(${esc(S.w[2])})과 다릅니다.</p>`:''}
+ ${P.pfFilled?'':`<p class="cap">빈 칸은 목표 비율에 맞춘 제안값(흐린 숫자)으로 계산했습니다. <button class="bg" data-a="rvPf" style="height:26px">제안값을 수행평가에 채우기</button></p>`}
+ <div class="sh" style="margin-top:18px"><h2>④ 원하는 추정분할점수</h2></div>
+ <div class="opt"><span><b>*목표 기준</b><label><input type="radio" name="rtg" value="fin"${R.tg==='fin'?' checked':''}>학기말 분할점수(정수)</label><label><input type="radio" name="rtg" value="ex"${R.tg==='ex'?' checked':''}>시험별 분할점수</label></span></div>
+ <div class="tw"><table><thead><tr><th>구분</th>${hdL}</tr></thead><tbody>
+ ${R.tg==='fin'?`<tr><td>학기말 목표</td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="rT_${l}" inputmode="numeric" value="${esc(R.T[l])}"></td>`).join('')}</tr>`
+  :[0,1].map(k=>`<tr><td>${exN[k]} 목표${P.fixed[k]?' (확정값 사용 중)':''}</td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="rX_${k}_${l}" inputmode="decimal" value="${esc(R.X[k][l])}"${P.fixed[k]?' disabled':''}></td>`).join('')}</tr>`).join('')}
+ </tbody></table></div>
+ <div class="sh" style="margin-top:26px"><h2>⑤ 역산 결과</h2><button class="bx" data-a="csv">▦ 엑셀다운로드</button></div>
+ <div class="tw"><table id="mainT"><thead><tr><th>구분</th>${hdL}</tr></thead><tbody>
+ ${R.tg==='fin'?`<tr><td>학기말 목표</td>${LV.slice(0,n).map((_,l)=>`<td>${esc(R.T[l])}</td>`).join('')}</tr>`:''}
+ <tr><td>수행평가[전체영역]</td>${P.p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr>
+ ${[0,1].map(k=>`${P.fixed[k]?'':`<tr><td>${exN[k]} 필요 분할점수</td>${P.ex[k].X.map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`}<tr><td>${exN[k]} ${P.fixed[k]?'확정값':'역산 결과(평균)'}</td>${P.a(k).slice(0,n).map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`).join('')}
+ <tr><td>학기말 합산(반올림 전)</td>${P.fin.map(f=>`<td>${f.raw.toFixed(3)}</td>`).join('')}</tr>
+ <tr class="tot"><td>학기말 최종</td>${P.fin.map((f,l)=>`<td style="font-size:16px;color:#1f3d7a">${f.int}${R.tg==='fin'?(f.int===rI(num(R.T[l]))?' <span style="color:var(--green)">✓</span>':' <span style="color:var(--warn)">≠목표</span>'):''}</td>`).join('')}</tr></tbody></table></div>
+ ${P.warn.map(m=>`<p class="msg">${esc(m)}</p>`).join('')}`;
+ [0,1].forEach(k=>{if(P.fixed[k])return;const e=S.ex[k],o=P.ex[k];
+  h+=`<div class="sh" style="margin-top:22px"><h2>${exN[k]} · 교사별 입력할 예상정답률<small>A~D ${S.unit==='1'?1:5}% 단위, E 1% 단위</small></h2></div>`;
+  e.tn.forEach((name,t)=>{const tc=LV.slice(0,n).map((_,l)=>o.r[l][t].reduce((a,v,ci)=>a+num(e.cats[ci][1])*num(v)/100,0));
+   h+=`<p class="cap" style="font-weight:700;color:#1d2b4f;margin-top:12px">${esc(name)}</p><div class="tw"><table class="rt" data-name="${esc(exN[k]+' '+name)}"><thead><tr><th rowspan="2">문항구분</th><th rowspan="2">난이도</th><th rowspan="2">배점합</th><th colspan="${n}">최소능력자 예상정답률(%)</th></tr><tr>${lvHead()}</tr></thead><tbody>
+   ${e.cats.map((c,ci)=>`<tr>${ci%3===0?`<td rowspan="3">${CT[ci][0]}</td>`:''}<td>${CT[ci][1]}</td><td>${esc(c[1])}</td>${LV.slice(0,n).map((_,l)=>`<td class="k">${o.r[l][t][ci]}</td>`).join('')}</tr>`).join('')}
+   </tbody><tfoot><tr><td colspan="3">${esc(name)} 분할점수</td>${tc.map(v=>`<td>${f2(v)}</td>`).join('')}</tr></tfoot></table></div>`});
+ });
+ h+=`<div class="btns" style="justify-content:flex-start;align-items:center;margin-top:16px"><span class="cap" style="margin:0">적용할 라운드</span><select class="req" id="rar" style="width:90px">${[...Array(nr+1)].map((_,i)=>`<option value="${i}"${R.ar===i?' selected':''}>${i<nr?i+1+'라운드':'새 라운드'}</option>`).join('')}</select><button class="bn" data-a="rvApply">교사별예상정답률입력에 적용</button><span class="cap" id="rvMsg" style="margin:0"></span></div>
+ <p class="cap">적용하면 역산한 시험의 선택한 라운드에 위 정답률이 들어가고, 그 라운드가 학기말 계산에 쓰이도록 확정됩니다. 최종값은 나이스 화면에서 꼭 확인하세요.</p>`;
+ return h;
+}
+function setTeachers(e,c){c=Math.min(Math.max(Math.round(c)||1,1),MAXT);while(e.tn.length<c){e.tn.push('교사'+(e.tn.length+1));e.rounds.forEach(R=>R.push(mat()))}while(e.tn.length>c){e.tn.pop();e.rounds.forEach(R=>R.pop())}}
+
 /* 렌더 */
 function render(){
  steps();filter();
- $('view').innerHTML=S.ui.step==='ex'?exView():S.ui.step==='pf'?pfView():fnView();
+ $('view').innerHTML=S.ui.step==='ex'?exView():S.ui.step==='pf'?pfView():S.ui.step==='rv'?rvView():fnView();
  save();
 }
 function rerender(){const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;render();if(id&&$(id)){const el=$(id);el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}}
@@ -269,6 +360,10 @@ document.addEventListener('input',ev=>{
  else if(m=id.match(/^w_(\d)$/))S.w[+m[1]]=v;
  else if(m=id.match(/^tg_(\d)$/)){S.tg=S.tg||[];S.tg[+m[1]]=v}
  else if(id==='f_full')S.full=v;
+ else if(m=id.match(/^rq_(\d)_(\d)$/))S.ex[+m[1]].cats[+m[2]][0]=v;
+ else if(m=id.match(/^rp_(\d)_(\d)$/))S.ex[+m[1]].cats[+m[2]][1]=v;
+ else if(m=id.match(/^rT_(\d)$/))S.rv.T[+m[1]]=v;
+ else if(m=id.match(/^rX_(\d)_(\d)$/))S.rv.X[+m[1]][+m[2]]=v;
  else if(id==='roster')S.roster=v;
  else return;
  if(/^(f_subj|tn_\d+|an_\d+)$/.test(id)){save();return}
@@ -277,7 +372,7 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('compositionend',ev=>{if(ev.target.id==='roster')rerender()});
 document.addEventListener('change',ev=>{
- const t=ev.target,id=t.id,u=S.ui;
+ const t=ev.target,id=t.id,u=S.ui;let m;
  if(/^(f_subj|tn_\d+|an_\d+)$/.test(id)){render();return}
  if(id==='f_year')S.year=t.value;else if(id==='f_sem')S.sem=t.value;else if(id==='f_grade')S.grade=t.value;
  else if(id==='f_k'){u.k=+t.value;u.round=Math.min(u.round,S.ex[u.k].rounds.length-1);u.t=0}
@@ -285,6 +380,10 @@ document.addEventListener('change',ev=>{
  else if(t.name==='tp')S.type=t.value;
  else if(t.name==='unit')S.unit=t.value;
  else if(id==='rnd')S.rnd=t.checked;
+ else if(m=id&&id.match(/^rt_(\d)$/))setTeachers(S.ex[+m[1]],num(t.value));
+ else if(m=id&&id.match(/^ru_(\d)$/))S.rv.use[+m[1]]=t.value;
+ else if(t.name==='rtg')S.rv.tg=t.value;
+ else if(id==='rar')S.rv.ar=+t.value;
  else if(id==='pfAll'){document.querySelectorAll('.pfc').forEach(c=>c.checked=t.checked);return}
  else return;
  render();
@@ -309,6 +408,14 @@ document.addEventListener('click',ev=>{
  if(a==='addA'){S.pf.push({n:'영역'+(S.pf.length+1),m:'',c:['','','','','']});render();return}
  if(a==='delA'){const idx=[...document.querySelectorAll('.pfc:checked')].map(c=>+c.value);if(!idx.length)return;S.pf=S.pf.filter((_,i)=>!idx.includes(i));if(!S.pf.length)S.pf.push({n:'영역1',m:'',c:['','','','','']});render();return}
  if(a==='csv'&&S.ui.step==='ex'&&S.ui.sub==='tc'){const rows=[];document.querySelectorAll('table.tt').forEach(t=>{rows.push(['교사',t.dataset.name]);rows.push(...tableRows(t));rows.push([])});download(`분할점수_${S.subj||'과목'}_교사별예상정답률.csv`,rows);return}
+ if(a==='csv'&&S.ui.step==='rv'){const rows=tableRows($('mainT'));document.querySelectorAll('table.rt').forEach(t=>{rows.push([]);rows.push([t.dataset.name]);rows.push(...tableRows(t))});download(`분할점수_${S.subj||'과목'}_정답률역산.csv`,rows);return}
+ if(a==='rvReset'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='한 번 더 누르면 모두 지웁니다';b.style.background='var(--red)';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='입력 초기화';b.style.background=''}},4000);return}
+  const k=S;S=blank();S.year=k.year;S.sem=k.sem;S.grade=k.grade;S.w=['','',''];S.pf=[{n:'영역1',m:'',c:['','','','','']}];S.rv.T=['','','','',''];S.ui.step='rv';render();return}
+ if(a==='rvPf'||a==='rvApply'){const P=rvPlan(),R=S.rv,done=[];
+  if(!P.pfFilled)S.pf.forEach((x,i)=>{x.c=x.c.map((v,l)=>l<P.n?String(P.pfS[i][l]):v)});
+  if(a==='rvApply')[0,1].forEach(k=>{if(P.fixed[k])return;const e=S.ex[k];while(e.rounds.length<=R.ar)e.rounds.push(e.tn.map(()=>mat()));const RR=e.rounds[R.ar];
+   e.tn.forEach((_,t)=>{for(let l=0;l<P.n;l++)for(let ci=0;ci<6;ci++)RR[t][l][ci]=String(P.ex[k].r[l][t][ci])});e.mode='c';e.fixed=R.ar;done.push(`${k+1}차 시험`)});
+  render();if(a==='rvApply'&&$('rvMsg'))$('rvMsg').textContent=done.length?`${done.join('·')} ${R.ar+1}라운드에 적용하고 확정했습니다${P.pfFilled?'':' (수행평가 제안값도 채움)'}.`:'역산할 시험이 없습니다.';return}
  if(a==='csv'){const tb=$('mainT');if(tb)download(`분할점수_${S.subj||'과목'}_${b.closest('#view').querySelector('.sh h2').firstChild.textContent.trim()}.csv`,tableRows(tb));return}
  if(a==='copySum'){navigator.clipboard.writeText(summary()).then(()=>$('cMsg').textContent='복사했습니다.').catch(()=>$('cMsg').textContent='복사가 막혔습니다.');return}
  if(a==='exp'){const o=JSON.parse(JSON.stringify(S));delete o.roster;$('json').value=JSON.stringify(o);$('jMsg').textContent='내보냈습니다.';return}
