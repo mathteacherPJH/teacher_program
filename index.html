@@ -3,37 +3,434 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>교사용 프로그램</title>
+<title>분할점수관리 (미리 계산)</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#1f3d7a;--blue:#2b64e3;--line:#d9dde3;--fbg:#f1f3f6;--txt:#222;--sub:#666}
-*{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--txt);font:15px/1.6 "Noto Sans KR","Malgun Gothic",sans-serif}
-.page{max-width:880px;margin:0 auto;padding:40px 16px 60px}
-h1{font-size:24px;margin:0 0 6px;color:var(--navy);display:flex;align-items:center;gap:10px}
-h1::before{content:"";width:4px;height:20px;background:var(--blue);border-radius:2px}
-.lead{color:var(--sub);margin:0 0 28px;font-size:14px}
-.card{display:block;border:1px solid var(--line);border-radius:8px;padding:20px 22px;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
-.card:hover{border-color:var(--blue);box-shadow:0 4px 16px rgba(43,100,227,.12)}
-.card h2{margin:0 0 6px;font-size:18px;color:#1d2b4f}
-.card p{margin:0;color:var(--sub);font-size:14px}
-.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.links a{background:var(--blue);color:#fff;text-decoration:none;border-radius:4px;padding:6px 14px;font-size:14px}
-.links a.x{background:#1e9e5a}
+:root{--navy:#1f3d7a;--blue:#2b64e3;--line:#d9dde3;--hd:#f5f6f8;--fbg:#f1f3f6;--txt:#222;--sub:#555;--red:#d93025;--warn:#e8710a;--green:#1e9e5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--txt);font:14px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif}
+input,select,button{font:inherit;color:inherit}
+button{cursor:pointer}
+.page{max-width:1640px;margin:0 auto;padding:14px 16px 60px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hd h1{font-size:21px;margin:0;color:var(--navy);display:flex;align-items:center;gap:10px}
+.hd h1::before{content:"";width:4px;height:18px;background:var(--blue);border-radius:2px}
+.hd .note{font-size:12px;color:#888}
+/* 단계 */
+.steps{display:flex;align-items:center;gap:6px;margin:16px 0 10px}
+.steps button{flex:1;height:60px;background:#fff;border:1px solid #c9ced6;border-radius:6px;font-size:14px;color:#444;display:flex;align-items:center;justify-content:center;gap:8px}
+.steps button.on{border:2px solid var(--blue);font-weight:700;color:#111}
+.steps .ar{color:#9aa1ab;font-size:12px}
+.steps svg{width:20px;height:20px}
+/* 조회조건 */
+.filter{background:var(--fbg);padding:12px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 20px;align-items:center}
+.fld{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.fld label{white-space:nowrap;color:var(--red);font-weight:500;font-size:13px}
+.fld .ctl{width:100px}
+.req{border:1px solid #b9c0ca;background:#fff linear-gradient(135deg,var(--red) 0 5px,transparent 5px);height:30px;padding:2px 6px;border-radius:2px;width:100%}
+.fend{display:flex;justify-content:flex-end;gap:6px;grid-column:-2/-1}
+.bq{background:var(--blue);color:#fff;border:0;border-radius:3px;height:30px;padding:0 14px}
+.fold{display:block;margin:0 auto;width:54px;height:14px;background:var(--navy);color:#fff;border:0;font-size:9px;line-height:14px;border-radius:0 0 3px 3px}
+hr.sep{border:0;border-top:1px solid #e3e6ea;margin:0}
+/* 버튼 */
+.btns{display:flex;justify-content:flex-end;gap:6px;margin:20px 0 8px;flex-wrap:wrap}
+.bn{background:#1e2d50;color:#fff;border:0;border-radius:3px;height:30px;padding:0 14px}
+.bg{background:#9ca4ae;color:#fff;border:0;border-radius:3px;height:30px;padding:0 12px}
+.bx{background:#1e9e5a;color:#fff;border:0;border-radius:3px;height:30px;padding:0 12px;display:inline-flex;align-items:center;gap:6px}
+/* 하위탭 */
+.subt{display:flex;flex-wrap:wrap;margin:6px 0 18px}
+.subt button{background:var(--hd);border:1px solid #c8cdd4;margin-left:-1px;height:34px;padding:0 12px;color:#444;font-size:13px}
+.subt button.on{background:#fff;color:var(--blue);font-weight:700;border-color:var(--blue);position:relative;z-index:1}
+/* 섹션 */
+.sh{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;position:relative}
+.sh h2{font-size:17px;margin:0;color:#1d2b4f}
+.sh h2 small{font-size:13px;font-weight:400;color:#333;margin-left:8px}
+.opt{background:var(--hd);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 50px;font-size:13px;margin-bottom:6px}
+.opt b{color:var(--red);font-weight:500;margin-right:12px}
+.opt label{margin-right:16px;color:#555;cursor:pointer}
+.opt input{vertical-align:-2px;margin-right:4px}
+/* 표 */
+.tw{overflow-x:auto;border-top:1px solid #aab2bd}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:6px 6px;text-align:center;height:36px}
+th{background:var(--hd);font-weight:500;color:#333;font-size:13px;position:relative}
+th .so{position:absolute;right:4px;top:0;font-size:10px;color:#4a78d8}
+tr>*:first-child{border-left:0}tr>*:last-child{border-right:0}
+td input.c{width:100%;min-width:56px;height:28px;border:1px solid #9aa3ae;background:#fff;border-radius:2px;text-align:center}
+td input.t{width:100%;min-width:120px;height:28px;border:1px solid #9aa3ae;background:#fff;border-radius:2px;text-align:center}
+td input:focus{outline:2px solid var(--blue);outline-offset:-1px}
+td input.bad{border-color:var(--warn);background:#fff4ea}
+td.k{font-weight:700}
+tfoot td,tr.tot td{background:#f7f9fc;font-weight:700}
+.msg{font-size:13px;margin:8px 2px;color:var(--warn)}
+.ok{font-size:13px;margin:8px 2px;color:var(--green)}
+.cap{font-size:12px;color:#777;margin:8px 2px}
+textarea{width:100%;min-height:140px;border:1px solid var(--line);padding:8px;font:13px/1.5 Consolas,monospace}
+/* 대화상자 */
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-start;justify-content:center;padding-top:8vh;z-index:20}
+.dlg.on{display:flex}
+.dlg .box{background:#fff;width:min(820px,94vw);max-height:84vh;overflow:auto;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.dlg .bh{background:#1e2d50;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+.dlg .bh button{background:none;border:0;color:#fff;font-size:18px}
+.dlg .bb{padding:16px}
+@media(max-width:700px){.steps{flex-direction:column}.steps .ar{transform:rotate(90deg)}.steps button{width:100%;height:46px}}
 </style>
 </head>
 <body>
 <div class="page">
-  <h1>교사용 프로그램</h1>
-  <p class="lead">입력한 값은 각자의 브라우저에만 저장됩니다.</p>
-  <div class="card">
-    <h2>분할점수관리 (미리 계산)</h2>
-    <p>나이스 입력 전에 정기시험·수행평가 추정분할점수와 학기말 분할점수를 미리 계산하고, 원하는 분할점수가 나오도록 교사별 예상정답률을 역산합니다.</p>
-    <div class="links">
-      <a href="estimated_cut_score.html">프로그램 열기</a>
-      <a class="x" href="estimated_cut_score.xlsx" download>엑셀 계산기 받기</a>
-    </div>
-  </div>
+  <div class="hd"><h1>분할점수관리</h1><span class="note">나이스 입력 전 미리 계산용 · 입력값은 이 브라우저에만 저장</span></div>
+  <div class="steps" id="steps"></div>
+  <div class="filter" id="filter"></div>
+  <button class="fold" id="fold" aria-label="조회조건 접기">▼</button>
+  <hr class="sep">
+  <div id="view"></div>
 </div>
+<div class="dlg" id="dlg"><div class="box"><div class="bh"><b>추정분할점수산출결과관리</b><button data-a="dlgClose" aria-label="닫기">✕</button></div><div class="bb" id="dlgB"></div></div></div>
+
+<script>
+{
+const LV=['A','B','C','D','E'],LVF=['A/B','B/C','C/D','D/E','E/미도달'],FIX=[90,80,70,60,40];
+const CT=[['선택형','쉬움'],['선택형','보통'],['선택형','어려움'],['서답형','쉬움'],['서답형','보통'],['서답형','어려움']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const r2=x=>Math.round((x+1e-9)*100)/100,rI=x=>Math.round(x+1e-9),f2=x=>isFinite(x)?x.toFixed(2):'-';
+const cntQ=s=>String(s||'').split(/[,\s]+/).filter(Boolean).reduce((a,t)=>{const m=t.match(/^(\d+)[~-](\d+)$/);return a+(m?Math.max(+m[2]-+m[1]+1,0):1)},0);
+const mat=()=>LV.map(()=>['','','','','','']);
+
+function sample(){return{year:'2026',sem:'1',grade:'1',subj:'',type:'c',w:['35','35','30'],full:'100',
+ ex:[{cats:[['4','17.8'],['6','30.7'],['2','11.5'],['2','12'],['3','20'],['1','8']],tn:['교사1'],rounds:[[mat()],[mat()]],fixed:0,mode:'d',d:['83.25','72.10','60.35','48.70','35.20']},
+     {cats:[['4','17.8'],['6','30.7'],['2','11.5'],['2','12'],['3','20'],['1','8']],tn:['교사1','교사2'],
+      rounds:[[mat(),mat()],[mat(),mat()]],fixed:0,mode:'c',d:['','','','','']}],
+ pf:[{n:'수학 탐구 보고서',m:'15',c:['13','11','9','7','4']},{n:'문제해결 발표',m:'15',c:['14','12','10','8','5']}],
+ roster:'',tg:null,rv:rvDef(),ui:{step:'ex',k:0,round:0,t:0,sub:'in',fsub:'fin'}}}
+const rvDef=()=>({tg:'fin',T:['90','80','70','60','40'],X:[['','','','',''],['','','','','']],use:['rev','rev'],ar:0});
+function blankEx(){return{cats:CT.map(()=>['','']),tn:['교사1'],rounds:[[mat()],[mat()]],fixed:0,mode:'c',d:['','','','','']}}
+function blank(){const s=sample();s.ex=[blankEx(),blankEx()];s.pf=[{n:'영역1',m:'30',c:['','','','','']}];s.subj='';s.ui.k=0;return s}
+let S;try{S=JSON.parse(localStorage.getItem('cutscore-neis-v1'))}catch(e){}
+if(!S||!S.ex||!S.ui)S=sample();
+if(!S.rv)S.rv=rvDef();
+S.ex.forEach(e=>e.cats.forEach(c=>{if(/[,\s~-]/.test(String(c[0]).trim()))c[0]=String(cntQ(c[0]))}));
+const save=()=>{try{localStorage.setItem('cutscore-neis-v1',JSON.stringify(S))}catch(e){}};
+const nL=()=>S.type==='c'?5:4;
+const F=()=>num(S.full)||100;
+
+/* 계산 */
+const tCut=(e,m)=>LV.map((_,l)=>e.cats.reduce((a,c,ci)=>a+num(c[1])*num(m[l][ci])/100,0));
+function roundCut(e,ri){const R=(e.rounds[ri]||[]).filter(m=>m.some(r=>r.some(v=>v!==''&&v!=null)));if(!R.length)return[0,0,0,0,0];const p=R.map(m=>tCut(e,m));return LV.map((_,l)=>r2(p.reduce((a,v)=>a+v[l],0)/p.length))}
+const exCut=e=>e.mode==='d'?e.d.map(num):roundCut(e,Math.min(e.fixed,e.rounds.length-1));
+const pfCut=()=>LV.map((_,l)=>S.pf.reduce((a,x)=>a+num(x.c[l]),0));
+const pfMax=()=>S.pf.reduce((a,x)=>a+num(x.m),0);
+// 수행평가 원점수(영역 만점 합) → 학기말 반영 점수(반영비율)
+const pfK=()=>pfMax()>0?num(S.w[2])/pfMax():1;
+const pfTxt=()=>Math.abs(pfMax()-num(S.w[2]))<1e-9?'영역 합계':`영역 합계 × ${esc(S.w[2])}/${pfMax()}`;
+function fin(){const c0=exCut(S.ex[0]),c1=exCut(S.ex[1]),k=pfK(),p=pfCut().map(v=>v*k),w=S.w.map(num);
+ return LV.map((_,l)=>{const raw=c0[l]*w[0]/F()+c1[l]*w[1]/F()+p[l];return{c0:c0[l],c1:c1[l],p:p[l],raw,int:rI(raw)}})}
+const srcTxt=e=>e.mode==='d'?'직접 입력값':`${Math.min(e.fixed,e.rounds.length-1)+1}라운드 확정`;
+
+/* 단계 · 조회조건 */
+const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="12" width="18" height="8" rx="1"/><path d="M7 12V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6M9 8h6"/></svg>';
+const icoD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 19h4"/></svg>';
+function steps(){const st=[['ex','정기시험추정분할점수산출관리',ico],['pf','수행평가추정분할점수산출관리',ico],['fn','학기말 추정분할점수산출',icoD],['rv','정답률 역산 도우미',icoD]];
+ $('steps').innerHTML=st.map((s,i)=>`${i?'<span class="ar">▶</span>':''}<button data-step="${s[0]}" class="${S.ui.step===s[0]?'on':''}">${s[2]}${s[1]}</button>`).join('')}
+function sel(id,val,opts){return `<select class="req" id="${id}">${opts.map(o=>`<option value="${esc(o[0])}"${String(val)===String(o[0])?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`}
+function filter(){
+ const e=S.ex[S.ui.k],u=S.ui;let h=
+ `<div class="fld"><label>*학년도</label><div class="ctl">${sel('f_year',S.year,[2025,2026,2027].map(y=>[y,y]))}</div></div>
+  <div class="fld"><label>*학기</label><div class="ctl">${sel('f_sem',S.sem,[['1','1학기'],['2','2학기']])}</div></div>`;
+ if(u.step==='ex')h+=`<div class="fld"><label>*고사</label><div class="ctl">${sel('f_k',u.k,[[0,'1차 시험'],[1,'2차 시험']])}</div></div>`;
+ h+=`<div class="fld"><label>*학년</label><div class="ctl">${sel('f_grade',S.grade,[1,2,3].map(g=>[g,g]))}</div></div>
+  <div class="fld"><label>*과목</label><div class="ctl" style="width:140px"><input class="req" id="f_subj" value="${esc(S.subj)}" placeholder="과목명"></div></div>`;
+ if(u.step==='ex')h+=`<div class="fld"><label>*라운드</label><div class="ctl">${sel('f_round',u.round,e.rounds.map((_,i)=>[i,i+1]))}</div></div>
+`;
+ if(u.step==='fn'||u.step==='rv')h+=`<div class="fld"><label>*정기시험 만점</label><div class="ctl"><input class="req" id="f_full" value="${esc(S.full)}" inputmode="decimal"></div></div>`;
+ h+=`<div class="fend"><button class="bq" data-a="query">🔍︎ 조회</button></div>`;
+ $('filter').innerHTML=h;
+}
+
+/* 정기시험 */
+const levelOpt=(unit)=>`<div class="opt"><span><b>*평가단계</b><label><input type="radio" name="tp" value="c"${S.type==='c'?' checked':''}>5수준(A-E) + 미도달</label><label><input type="radio" name="tp" value="s"${S.type==='s'?' checked':''}>5수준(A-E)</label></span>${unit?`<span><b>*예상정답률 구분</b><label><input type="radio" name="unit" value="5"${S.unit!=='1'?' checked':''}>5% 단위</label><label><input type="radio" name="unit" value="1"${S.unit==='1'?' checked':''}>1% 단위</label></span>`:''}</div>`;
+function lvHead(){return LV.slice(0,nL()).map(x=>`<th>${x}<span class="so">▵</span></th>`).join('')}
+const MAXT=10;
+function exView(){
+ const k=S.ui.k,e=S.ex[k],u=S.ui,n=nL(),U=S.unit==='1'?1:5;
+ if(u.round>=e.rounds.length)u.round=e.rounds.length-1;
+ if(u.sub==='cat')u.sub='in';
+ let h=`<div class="btns"><button class="bn" data-a="dlg">추정분할점수산출결과관리</button><button class="bg" data-a="addR">라운드등록</button><button class="bg" data-a="delR">라운드삭제</button></div>
+ <div class="subt">${[['in','문항정보입력'],['tc','교사별예상정답률입력'],['est','예상추정분할점수조회']].map(s=>`<button data-sub="${s[0]}" class="${u.sub===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>`;
+ const R=e.rounds[u.round];
+ if(u.sub==='in'){
+  const sum=e.cats.reduce((a,c)=>a+num(c[1]),0);
+  h+=`<div class="sh"><h2>[통합산출] 문항정보입력<small>Total ${e.cats.filter(c=>num(c[1])>0).length}</small></h2><button class="bx" data-a="csv">▦ 엑셀다운로드</button></div>${levelOpt(true)}
+  <div class="tw"><table id="mainT"><thead><tr><th style="width:56px"><input type="checkbox" aria-label="전체선택"></th><th>문항구분</th><th>난이도<span class="so">▵</span></th><th>문항수</th><th>배점합</th></tr></thead><tbody>
+  ${e.cats.map((c,ci)=>`<tr><td><input type="checkbox" aria-label="선택"></td>${ci%3===0?`<td rowspan="3">${CT[ci][0]}</td>`:''}<td>${CT[ci][1]}</td><td><input class="c" id="q_${ci}" inputmode="numeric" value="${esc(c[0])}" style="max-width:140px"></td><td><input class="c" id="p_${ci}" inputmode="decimal" value="${esc(c[1])}" style="max-width:140px"></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="3">합계</td><td>${e.cats.reduce((a,c)=>a+num(c[0]),0)}</td><td>${r2(sum)}</td></tr></tfoot></table></div>`;
+  h+=Math.abs(sum-F())>1e-6?`<p class="msg">배점합 합계 ${r2(sum)}점이 만점 ${F()}점과 다릅니다.</p>`:'';
+  h+=`<p class="cap">${k+1}차 시험의 문항 범주별 문항수와 배점합을 입력하세요. 쓰지 않는 범주는 비워 두면 됩니다. 정답률은 '교사별예상정답률입력' 탭에서 입력합니다.</p>`;
+ }else if(u.sub==='tc'){
+  h+=`<div class="sh"><h2>교사별예상정답률입력<small>${u.round+1}라운드 · 교사 ${e.tn.length}/${MAXT}명</small></h2><span style="display:flex;gap:6px"><button class="bg" data-a="addT"${e.tn.length>=MAXT?' disabled style="opacity:.5;cursor:not-allowed"':''}>교사추가</button><button class="bx" data-a="csv">▦ 엑셀다운로드</button></span></div>
+  <p class="cap">A~${S.unit==='1'?'D는 1%':'D는 5%'} 단위, E는 1% 단위로 입력합니다. 정답률을 하나도 넣지 않은 교사는 평균에서 빠집니다.</p>`;
+  e.tn.forEach((name,ti)=>{
+   const m=R[ti],tc=tCut(e,m),bad=[];
+   h+=`<div class="opt" style="justify-content:space-between;margin-top:18px;align-items:center"><span><b>*교사명</b><input class="req" id="tn_${ti}" value="${esc(name)}" style="width:160px;background:#fff"></span><button class="bg" data-a="delT" data-ti="${ti}"${e.tn.length<2?' disabled style="opacity:.5;cursor:not-allowed"':''}>교사삭제</button></div>
+   <div class="tw"><table class="tt" data-name="${esc(name)}"><thead><tr><th rowspan="2">문항구분</th><th rowspan="2">난이도</th><th rowspan="2">문항수</th><th rowspan="2">배점합</th><th colspan="${n}">최소능력자 예상정답률(%)</th></tr><tr>${lvHead()}</tr></thead><tbody>
+   ${e.cats.map((c,ci)=>`<tr>${ci%3===0?`<td rowspan="3">${CT[ci][0]}</td>`:''}<td>${CT[ci][1]}</td><td>${esc(c[0])}</td><td>${esc(c[1])}</td>
+    ${LV.slice(0,n).map((_,l)=>{const v=m[l][ci],x=num(v),isBad=v!==''&&v!=null&&(x<0||x>100||(l<4?Math.abs(x/U-Math.round(x/U))>1e-9:x!==Math.round(x))||(l>0&&m[l-1][ci]!==''&&x>num(m[l-1][ci])));if(isBad)bad.push(`${CT[ci].join(' ')} ${LV[l]}`);return `<td><input class="c${isBad?' bad':''}" id="r_${ti}_${l}_${ci}" inputmode="decimal" value="${esc(v)}"></td>`}).join('')}</tr>`).join('')}
+   </tbody><tfoot><tr><td colspan="4">${esc(name)} 예상 분할점수</td>${tc.slice(0,n).map(v=>`<td>${f2(v)}</td>`).join('')}</tr></tfoot></table></div>
+   ${bad.length?`<p class="msg">확인 필요: ${esc(bad.slice(0,6).join(', '))}${bad.length>6?' 외 '+(bad.length-6)+'칸':''} — 입력 단위를 확인하고, 아래 수준이 위 수준보다 높지 않게 해 주세요.</p>`:''}`;
+  });
+ }else{
+  const av=roundCut(e,u.round);
+  h+=`<div class="sh"><h2>예상추정분할점수조회<small>${k+1}차 시험 · ${u.round+1}라운드</small></h2><button class="bx" data-a="csv">▦ 엑셀다운로드</button></div><div class="tw"><table id="mainT"><thead><tr><th>구분</th>${LV.slice(0,n).map((_,l)=>`<th>${LVF[l]}</th>`).join('')}</tr></thead><tbody>
+  ${R.map((mm,ti)=>`<tr><td>${esc(e.tn[ti])}</td>${tCut(e,mm).slice(0,n).map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`).join('')}
+  <tr class="tot"><td>추정분할점수(평균)</td>${av.slice(0,n).map(v=>`<td>${f2(v)}</td>`).join('')}</tr>
+  <tr><td>고정분할점수</td>${FIX.slice(0,n).map(v=>`<td>${f2(v*F()/100)}</td>`).join('')}</tr>
+  <tr><td>학기말 반영 환산(×${esc(S.w[k])}/${F()})</td>${av.slice(0,n).map(v=>`<td>${f2(v*num(S.w[k])/F())}</td>`).join('')}</tr></tbody></table></div>
+  <p class="cap">학기말 계산에는 '추정분할점수산출결과관리'에서 확정한 값(현재: ${srcTxt(e)})이 쓰입니다.</p>`;
+ }
+ return h;
+}
+function dlg(){
+ const e=S.ex[S.ui.k],n=nL();
+ $('dlgB').innerHTML=`<p class="cap" style="margin-top:0">${S.ui.k+1}차 시험에서 학기말 계산에 쓸 값을 고르고 [확정]을 누르세요. 나이스에서 이미 확정된 시험은 '직접 입력'에 그 값을 그대로 넣으면 됩니다.</p>
+ <div class="tw"><table><thead><tr><th style="width:60px">선택</th><th>구분</th>${LV.slice(0,n).map((_,l)=>`<th>${LVF[l]}</th>`).join('')}</tr></thead><tbody>
+ ${e.rounds.map((_,ri)=>`<tr><td><input type="radio" name="fx" value="${ri}"${e.mode==='c'&&e.fixed===ri?' checked':''}></td><td>${ri+1}라운드</td>${roundCut(e,ri).slice(0,n).map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`).join('')}
+ <tr><td><input type="radio" name="fx" value="d"${e.mode==='d'?' checked':''}></td><td>직접 입력</td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="d_${l}" inputmode="decimal" value="${esc(e.d[l])}"></td>`).join('')}</tr></tbody></table></div>
+ <div class="btns"><button class="bn" data-a="fix">확정</button><button class="bg" data-a="dlgClose">닫기</button></div>`;
+}
+
+/* 수행평가 */
+function pfView(){
+ const n=nL(),p=pfCut(),m=S.pf.reduce((a,x)=>a+num(x.m),0),msg=[];
+ S.pf.forEach(a=>{for(let l=0;l<n;l++){const v=num(a.c[l]);if(a.c[l]!==''&&v!==Math.round(v))msg.push(`${a.n} ${LV[l]}: 정수가 아님`);if(v>num(a.m))msg.push(`${a.n} ${LV[l]}: 만점보다 큼`);if(l>0&&v>num(a.c[l-1]))msg.push(`${a.n} ${LV[l]}: 위 수준보다 큼`)}});
+ return `<div class="btns"><button class="bg" data-a="addA">영역추가</button><button class="bg" data-a="delA">선택영역삭제</button></div>
+ <div class="sh"><h2>수행평가 추정분할점수입력<small>Total ${S.pf.length}</small></h2><button class="bx" data-a="csv">▦ 엑셀다운로드</button></div>${levelOpt()}
+ <div class="tw"><table id="mainT"><thead><tr><th rowspan="2" style="width:56px"><input type="checkbox" id="pfAll" aria-label="전체선택"></th><th rowspan="2">영역명</th><th rowspan="2">만점</th><th colspan="${n}">성취수준별 추정분할점수(점)</th></tr><tr>${lvHead()}</tr></thead><tbody>
+ ${S.pf.map((a,i)=>`<tr><td><input type="checkbox" class="pfc" value="${i}" aria-label="선택"></td><td><input class="t" id="an_${i}" value="${esc(a.n)}"></td><td><input class="c" id="am_${i}" inputmode="decimal" value="${esc(a.m)}" style="max-width:90px"></td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="ac_${i}_${l}" inputmode="numeric" value="${esc(a.c[l])}"></td>`).join('')}</tr>`).join('')}
+ </tbody><tfoot><tr><td></td><td>전체영역</td><td>${m}</td>${p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr></tfoot></table></div>
+ ${m>0&&m!==num(S.w[2])?`<p class="cap">수행평가 만점 ${m}점을 반영비율 ${esc(S.w[2])}%로 환산해 학기말에 넣습니다 (전체영역 분할점수 × ${esc(S.w[2])}/${m}). 반영비율은 '학기말 추정분할점수산출'에서 바꿀 수 있습니다.</p>`:''}
+ ${msg.length?`<p class="msg">${esc(msg.slice(0,6).join(' · '))}</p>`:''}
+ <p class="cap">나이스 '전체영역'에는 영역별 분할점수를 더한 합계(맨 아래 줄)를 입력합니다.</p>`;
+}
+
+/* 학기말 */
+function fnView(){
+ const u=S.ui,n=nL(),R=fin(),ws=S.w.reduce((a,b)=>a+num(b),0);
+ let h=`<div class="btns"></div><div class="subt">${[['fin','학기말추정분할점수'],['rev','2차 시험 역산'],['stu','학생점수점검'],['io','설정 저장·불러오기']].map(s=>`<button data-fsub="${s[0]}" class="${u.fsub===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>`;
+ if(u.fsub==='fin'){
+  h+=`<div class="sh"><h2>학기말 추정분할점수산출</h2><button class="bx" data-a="csv">▦ 엑셀다운로드</button></div>${levelOpt()}
+  <div class="tw"><table id="mainT"><thead><tr><th>고사/영역</th><th>산출 근거</th><th style="width:110px">반영비율(%)</th>${LV.slice(0,n).map((_,l)=>`<th>${LVF[l]}</th>`).join('')}</tr></thead><tbody>
+  <tr><td>1차 시험</td><td>${srcTxt(S.ex[0])}</td><td><input class="c" id="w_0" inputmode="decimal" value="${esc(S.w[0])}"></td>${R.slice(0,n).map(r=>`<td>${f2(r.c0)}</td>`).join('')}</tr>
+  <tr><td>2차 시험</td><td>${srcTxt(S.ex[1])}</td><td><input class="c" id="w_1" inputmode="decimal" value="${esc(S.w[1])}"></td>${R.slice(0,n).map(r=>`<td>${f2(r.c1)}</td>`).join('')}</tr>
+  <tr><td>수행평가[전체영역]</td><td>${pfTxt()}</td><td><input class="c" id="w_2" inputmode="decimal" value="${esc(S.w[2])}"></td>${R.slice(0,n).map(r=>`<td>${f2(r.p)}</td>`).join('')}</tr>
+  <tr><td>합산(반올림 전)</td><td></td><td>${ws}</td>${R.slice(0,n).map(r=>`<td>${r.raw.toFixed(3)}</td>`).join('')}</tr>
+  <tr class="tot"><td>학기말 최종</td><td></td><td></td>${R.slice(0,n).map(r=>`<td style="font-size:16px;color:#1f3d7a">${r.int}</td>`).join('')}</tr>
+  <tr><td>고정분할점수</td><td></td><td></td>${FIX.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr></tbody></table></div>
+  ${ws!==100?`<p class="msg">반영비율 합계가 ${ws}%입니다.</p>`:''}
+  <p class="cap">학기말 = 1차 × 반영비율/만점 + 2차 × 반영비율/만점 + 수행평가 전체영역 → 정수 반올림. 경기도교육청 실전편 가정통신문 예시 값으로 검산한 방식이며, 최종값은 나이스 화면에서 꼭 확인하세요.</p>
+  <div class="btns" style="justify-content:flex-start"><button class="bn" data-a="copySum">공지용 요약 복사</button><span class="cap" id="cMsg"></span></div>`;
+ }else if(u.fsub==='rev'){
+  h+=`<div class="sh"><h2>2차 시험 분할점수 역산</h2></div><p class="cap">1차 시험과 수행평가가 지금 값으로 정해져 있을 때, 목표 학기말 분할점수를 만들려면 2차 시험 분할점수가 어느 범위여야 하는지 보여줍니다.</p>
+  <div class="tw"><table><thead><tr><th>수준</th><th>현재 학기말</th><th style="width:120px">목표 학기말</th><th>필요한 2차 분할점수</th><th>현재 2차</th></tr></thead><tbody>
+  ${R.slice(0,n).map((r,l)=>{const T=S.tg&&S.tg[l]!=null&&S.tg[l]!==''?num(S.tg[l]):r.int,w=num(S.w[1]),rest=r.c0*num(S.w[0])/F()+r.p,lo=(T-0.5-rest)*F()/w,hi=(T+0.5-rest)*F()/w,ok=r.c1>=lo-1e-9&&r.c1<hi-1e-9;
+   return `<tr><td>${LVF[l]}</td><td>${r.int}</td><td><input class="c" id="tg_${l}" inputmode="numeric" value="${esc(S.tg&&S.tg[l]!=null?S.tg[l]:r.int)}"></td><td>${w>0?`${f2(Math.max(lo,0))} 이상 ${f2(hi)} 미만${lo>F()?' <span style="color:var(--warn)">(만점 초과·불가)</span>':''}`:'2차 반영비율 0'}</td><td>${f2(r.c1)} ${ok?'<span style="color:var(--green)">✓</span>':'<span style="color:var(--warn)">범위 밖</span>'}</td></tr>`}).join('')}</tbody></table></div>`;
+ }else if(u.fsub==='stu'){
+  const cuts=R.slice(0,n).map(r=>r.int),nm=['A','B','C','D','E','미도달'],top=n===5?6:5,rd=S.rnd!==false;
+  const rows=(S.roster||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(line=>{const tk=line.split(/[\t,]+|\s+/),v=[];while(tk.length&&v.length<3&&isFinite(parseFloat(tk[tk.length-1])))v.unshift(parseFloat(tk.pop()));if(v.length<3)return null;
+   const tot=v[0]*num(S.w[0])/F()+v[1]*num(S.w[1])/F()+v[2]*pfK(),cmp=rd?rI(tot):tot;let g=cuts.findIndex(c=>cmp>=c);if(g<0)g=n;return{n:tk.join(' ')||'-',v,tot,cmp,g}}).filter(Boolean);
+  const cnt=Array(top).fill(0);rows.forEach(r=>cnt[r.g]++);
+  h+=`<div class="sh"><h2>학생점수점검<small>${rows.length}명</small></h2>${rows.length?'<button class="bx" data-a="csv">▦ 엑셀다운로드</button>':''}</div>
+  <p class="cap">엑셀에서 '이름 · 1차 · 2차 · 수행' 네 열을 복사해 붙여넣으세요. 이 브라우저 밖으로 나가지 않습니다.</p>
+  <textarea id="roster" placeholder="홍길동	85	78	27">${esc(S.roster||'')}</textarea>
+  <div class="opt" style="margin-top:8px"><label><input type="checkbox" id="rnd"${rd?' checked':''}>학생 합산점수도 정수로 반올림해 비교</label></div>
+  ${rows.length?`<div class="tw" style="margin:10px 0"><table><thead><tr>${nm.slice(0,top).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody><tr>${cnt.map(c=>`<td>${c}명 (${(c/rows.length*100).toFixed(1)}%)</td>`).join('')}</tr></tbody></table></div>
+  <div class="tw"><table id="mainT"><thead><tr><th>이름</th><th>1차</th><th>2차</th><th>수행(원점수)</th><th>합산</th><th>판정 점수</th><th>성취도</th><th>다음 수준까지</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td>${r.v.map(x=>`<td>${x}</td>`).join('')}<td>${r.tot.toFixed(2)}</td><td>${rd?r.cmp:r.cmp.toFixed(2)}</td><td class="k">${nm[r.g]}</td><td>${r.g>0?+(cuts[r.g-1]-r.cmp).toFixed(2)+'점':'-'}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+ }else{
+  h+=`<div class="sh"><h2>설정 저장·불러오기</h2></div><p class="cap">'내보내기'로 나온 글을 복사해 두었다가, 다른 컴퓨터나 동료 선생님 파일에서 붙여넣고 '적용'하면 같은 값이 들어갑니다. 학생 점수는 내보내지 않습니다.</p>
+  <div class="btns" style="justify-content:flex-start"><button class="bn" data-a="exp">내보내기</button><button class="bg" data-a="copyJ">복사</button><button class="bg" data-a="imp">적용</button><button class="bg" data-a="reset">예시 값으로 초기화</button><button class="bg" data-a="clear">빈 칸으로 시작</button></div>
+  <textarea id="json"></textarea><p class="cap" id="jMsg"></p>`;
+ }
+ return h;
+}
+
+/* 정답률 역산 */
+const DOFF=[10,0,-10,10,0,-10];
+const blankV=v=>v===''||v==null;
+// 한 시험·한 수준: 교사별 정답률(격자 st, 위 수준 이하, 쉬움≥보통≥어려움)로 평균 분할점수를 X에 가깝게
+function solveLevel(e,X,prev,st){
+ const nt=e.tn.length,P=e.cats.map(c=>num(c[1])),act=P.map(p=>p>0);
+ const cl=v=>Math.min(Math.max(v,0),100),cap=(t,ci)=>prev?prev[t][ci]:100;
+ const val=b=>P.reduce((a,p,ci)=>a+p*cl(b+DOFF[ci])/100,0);
+ let lo=-20,hi=120;for(let i=0;i<50;i++){const m=(lo+hi)/2;val(m)<X?lo=m:hi=m}
+ const r=e.tn.map((_,t)=>P.map((p,ci)=>act[ci]?Math.min(cl(Math.round(cl(lo+DOFF[ci])/st)*st),cap(t,ci)):0));
+ const tc=t=>r[t].reduce((s,v,ci)=>s+P[ci]*v/100,0);
+ const okCell=(t,ci,v)=>{if(v<0||v>cap(t,ci))return false;const g=ci-ci%3;for(let j=g;j<g+3;j++){if(!act[j]||j===ci)continue;if(j<ci&&r[t][j]<v)return false;if(j>ci&&r[t][j]>v)return false}return true};
+ // ts 교사들만 움직여 그 교사들 분할점수 평균을 X에 가깝게 (값을 한 칸씩 바꾸는 탐욕법)
+ const fit=ts=>{for(let it=0;it<1000;it++){const cur=ts.reduce((a,t)=>a+tc(t),0)/ts.length,d0=Math.abs(cur-X);let best=null;
+  for(const t of ts)for(let ci=0;ci<6;ci++){if(!act[ci])continue;for(const sv of[st,-st]){const v=r[t][ci]+sv;if(!okCell(t,ci,v))continue;const d=Math.abs(cur+P[ci]*sv/100/ts.length-X);if(d<d0-1e-9&&(!best||d<best.d-1e-9))best={t,ci,v,d}}}
+  if(!best)break;r[best.t][best.ci]=best.v}};
+ const all=e.tn.map((_,t)=>t);all.forEach(t=>fit([t]));fit(all);
+ return{r,cut:r2(all.reduce((a,t)=>a+tc(t),0)/nt)};
+}
+function solveExam(e,X){const n=nL(),U=S.unit==='1'?1:5,act=e.cats.map(c=>num(c[1])>0);let prev=null;const lv=[];
+ for(let l=0;l<n;l++){const o=solveLevel(e,X[l],prev,l<4?U:1);lv.push(o);prev=o.r}
+ return{X,a:lv.map(o=>o.cut),r:lv.map(o=>o.r.map(row=>row.map((v,ci)=>act[ci]?v:''))),max:e.cats.reduce((a,c)=>a+num(c[1]),0)}}
+function rvPlan(){
+ const n=nL(),FF=F(),w=S.w.map(num),R=S.rv,warn=[];
+ const tgt=LV.map((_,l)=>R.tg==='fin'?num(R.T[l])/100:([0,1].map(k=>R.X[k][l]).filter(v=>!blankV(v)).reduce((a,v,_,A)=>a+num(v)/FF/A.length,0)||FIX[l]/100));
+ const pfFilled=S.pf.every(a=>LV.slice(0,n).every((_,l)=>!blankV(a.c[l])));
+ const pfS=S.pf.map(a=>{const m=num(a.m);let last=m;return LV.map((_,l)=>{if(l>=n)return'';const v=blankV(a.c[l])?Math.min(last,Math.round(tgt[l]*m)):num(a.c[l]);last=v;return v})});
+ const p=LV.map((_,l)=>pfS.reduce((a,x)=>a+num(x[l]),0));
+ const ex=[null,null],fixed=[0,1].map(k=>R.use[k]==='fix');
+ const fx=k=>exCut(S.ex[k]);
+ const tgOf=(k,l,other)=>{if(R.tg!=='fin')return num(R.X[k][l]);const rest=num(R.T[l])-p[l]*pfK();
+  if(other==null)return fixed[1-k]?(rest-fx(1-k)[l]*w[1-k]/FF)*FF/(w[k]||1):rest*FF/((w[0]+w[1])||1);
+  return(rest-other[l]*w[1-k]/FF)*FF/(w[k]||1)};
+ const order=fixed[0]?[1]:fixed[1]?[0]:[0,1];
+ order.forEach((k,i)=>{const other=i?ex[order[0]].a:null;const X=LV.slice(0,n).map((_,l)=>tgOf(k,l,other));
+  const o=solveExam(S.ex[k],X);X.forEach((x,l)=>{if(x<0||x>o.max+1e-9)warn.push(`${k+1}차 ${LVF[l]}: 필요한 분할점수 ${f2(x)}점은 0~${f2(o.max)}점 범위 밖이라 맞출 수 없습니다.`)});ex[k]=o});
+ const a=k=>fixed[k]?fx(k):ex[k].a;
+ const fin=LV.slice(0,n).map((_,l)=>{const raw=a(0)[l]*w[0]/FF+a(1)[l]*w[1]/FF+p[l]*pfK();return{raw,int:rI(raw)}});
+ return{n,p,pfS,pfFilled,ex,fixed,a,fin,warn}}
+function rvView(){
+ const P=rvPlan(),n=P.n,R=S.rv,ws=S.w.reduce((a,b)=>a+num(b),0),pm=S.pf.reduce((a,x)=>a+num(x.m),0);
+ const exN=['1차 시험','2차 시험'],hdL=LV.slice(0,n).map((_,l)=>`<th>${LVF[l]}</th>`).join('');
+ const nr=Math.max(S.ex[0].rounds.length,S.ex[1].rounds.length);
+ let h=`<div class="btns"></div><div class="sh" style="margin-top:0"><p class="cap" style="margin:0">반영비율·문항정보·교사 수·수행평가·목표 분할점수를 넣으면, 목표가 나오도록 교사별로 입력할 최소능력자 예상정답률을 계산합니다. 여기서 고친 값은 다른 화면과 같은 값입니다.</p><span style="display:flex;gap:6px;flex:none"><a class="bx" href="estimated_cut_score.xlsx" download style="text-decoration:none">▦ 엑셀 계산기 받기</a><button class="bg" data-a="rvReset">입력 초기화</button></span></div>
+ ${levelOpt(true)}
+ <div class="sh" style="margin-top:18px"><h2>① 반영비율 · 교사 수</h2></div>
+ <div class="tw"><table><thead><tr><th>고사/영역</th><th style="width:130px">반영비율(%)</th><th style="width:110px">교사 수</th><th>처리</th><th>현재 확정값 (${LVF.slice(0,n).join(' / ')})</th></tr></thead><tbody>
+ ${[0,1].map(k=>`<tr><td>${exN[k]}</td><td><input class="c" id="w_${k}" inputmode="decimal" value="${esc(S.w[k])}"></td><td><input class="c" id="rt_${k}" type="number" min="1" max="${MAXT}" value="${S.ex[k].tn.length}"></td><td><select class="req" id="ru_${k}" style="width:170px">${[['rev','정답률 역산'],['fix','확정값 그대로 사용']].map(o=>`<option value="${o[0]}"${R.use[k]===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td><td>${srcTxt(S.ex[k])}: ${exCut(S.ex[k]).slice(0,n).map(f2).join(' / ')}</td></tr>`).join('')}
+ <tr><td>수행평가</td><td><input class="c" id="w_2" inputmode="decimal" value="${esc(S.w[2])}"></td><td>-</td><td>영역 합계</td><td>-</td></tr></tbody>
+ <tfoot><tr><td>합계</td><td>${ws}</td><td colspan="3"></td></tr></tfoot></table></div>
+ ${ws!==100?`<p class="msg">반영비율 합계가 ${ws}%입니다.</p>`:''}
+ <div class="sh" style="margin-top:18px"><h2>② 문항정보표</h2></div>
+ <div class="tw"><table><thead><tr><th rowspan="2">문항구분</th><th rowspan="2">난이도</th><th colspan="2">1차 시험</th><th colspan="2">2차 시험</th></tr><tr><th>문항수</th><th>배점합</th><th>문항수</th><th>배점합</th></tr></thead><tbody>
+ ${CT.map((c,ci)=>`<tr>${ci%3===0?`<td rowspan="3">${c[0]}</td>`:''}<td>${c[1]}</td>${[0,1].map(k=>`<td><input class="c" id="rq_${k}_${ci}" inputmode="numeric" value="${esc(S.ex[k].cats[ci][0])}"></td><td><input class="c" id="rp_${k}_${ci}" inputmode="decimal" value="${esc(S.ex[k].cats[ci][1])}"></td>`).join('')}</tr>`).join('')}
+ </tbody><tfoot><tr><td colspan="2">합계</td>${[0,1].map(k=>`<td>${S.ex[k].cats.reduce((a,c)=>a+num(c[0]),0)}</td><td>${r2(S.ex[k].cats.reduce((a,c)=>a+num(c[1]),0))}</td>`).join('')}</tr></tfoot></table></div>
+ ${[0,1].filter(k=>Math.abs(S.ex[k].cats.reduce((a,c)=>a+num(c[1]),0)-F())>1e-6).map(k=>`<p class="msg">${exN[k]} 배점합 합계가 만점 ${F()}점과 다릅니다.</p>`).join('')}
+ <div class="sh" style="margin-top:18px"><h2>③ 수행평가 영역 · 배점</h2><span style="display:flex;gap:6px"><button class="bg" data-a="addA">영역추가</button><button class="bg" data-a="delA">선택영역삭제</button></span></div>
+ <div class="tw"><table><thead><tr><th rowspan="2" style="width:56px"><input type="checkbox" id="pfAll" aria-label="전체선택"></th><th rowspan="2">영역명</th><th rowspan="2">배점(만점)</th><th colspan="${n}">영역별 분할점수 (비우면 자동 제안)</th></tr><tr>${lvHead()}</tr></thead><tbody>
+ ${S.pf.map((a,i)=>`<tr><td><input type="checkbox" class="pfc" value="${i}" aria-label="선택"></td><td><input class="t" id="an_${i}" value="${esc(a.n)}"></td><td><input class="c" id="am_${i}" inputmode="decimal" value="${esc(a.m)}" style="max-width:90px"></td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="ac_${i}_${l}" inputmode="numeric" value="${esc(a.c[l])}" placeholder="${esc(P.pfS[i][l])}"></td>`).join('')}</tr>`).join('')}
+ </tbody><tfoot><tr><td></td><td>전체영역</td><td>${pm}</td>${P.p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr></tfoot></table></div>
+ ${pm>0&&pm!==num(S.w[2])?`<p class="cap">수행평가 만점 ${pm}점은 반영비율 ${esc(S.w[2])}%로 환산합니다 (× ${esc(S.w[2])}/${pm}).</p>`:''}
+ ${P.pfFilled?'':`<p class="cap">빈 칸은 목표 비율에 맞춘 제안값(흐린 숫자)으로 계산했습니다. <button class="bg" data-a="rvPf" style="height:26px">제안값을 수행평가에 채우기</button></p>`}
+ <div class="sh" style="margin-top:18px"><h2>④ 원하는 추정분할점수</h2></div>
+ <div class="opt"><span><b>*목표 기준</b><label><input type="radio" name="rtg" value="fin"${R.tg==='fin'?' checked':''}>학기말 분할점수(정수)</label><label><input type="radio" name="rtg" value="ex"${R.tg==='ex'?' checked':''}>시험별 분할점수</label></span></div>
+ <div class="tw"><table><thead><tr><th>구분</th>${hdL}</tr></thead><tbody>
+ ${R.tg==='fin'?`<tr><td>학기말 목표</td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="rT_${l}" inputmode="numeric" value="${esc(R.T[l])}"></td>`).join('')}</tr>`
+  :[0,1].map(k=>`<tr><td>${exN[k]} 목표${P.fixed[k]?' (확정값 사용 중)':''}</td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="rX_${k}_${l}" inputmode="decimal" value="${esc(R.X[k][l])}"${P.fixed[k]?' disabled':''}></td>`).join('')}</tr>`).join('')}
+ </tbody></table></div>
+ <div class="sh" style="margin-top:26px"><h2>⑤ 역산 결과</h2><button class="bx" data-a="csv">▦ 엑셀다운로드</button></div>
+ <div class="tw"><table id="mainT"><thead><tr><th>구분</th>${hdL}</tr></thead><tbody>
+ ${R.tg==='fin'?`<tr><td>학기말 목표</td>${LV.slice(0,n).map((_,l)=>`<td>${esc(R.T[l])}</td>`).join('')}</tr>`:''}
+ <tr><td>수행평가[전체영역]</td>${P.p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr>${Math.abs(pfK()-1)>1e-9?`<tr><td>수행평가 학기말 반영(× ${esc(S.w[2])}/${pfMax()})</td>${P.p.slice(0,n).map(v=>`<td>${f2(v*pfK())}</td>`).join('')}</tr>`:''}
+ ${[0,1].map(k=>`${P.fixed[k]?'':`<tr><td>${exN[k]} 필요 분할점수</td>${P.ex[k].X.map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`}<tr><td>${exN[k]} ${P.fixed[k]?'확정값':'역산 결과(평균)'}</td>${P.a(k).slice(0,n).map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`).join('')}
+ <tr><td>학기말 합산(반올림 전)</td>${P.fin.map(f=>`<td>${f.raw.toFixed(3)}</td>`).join('')}</tr>
+ <tr class="tot"><td>학기말 최종</td>${P.fin.map((f,l)=>`<td style="font-size:16px;color:#1f3d7a">${f.int}${R.tg==='fin'?(f.int===rI(num(R.T[l]))?' <span style="color:var(--green)">✓</span>':' <span style="color:var(--warn)">≠목표</span>'):''}</td>`).join('')}</tr></tbody></table></div>
+ ${P.warn.map(m=>`<p class="msg">${esc(m)}</p>`).join('')}`;
+ [0,1].forEach(k=>{if(P.fixed[k])return;const e=S.ex[k],o=P.ex[k];
+  h+=`<div class="sh" style="margin-top:22px"><h2>${exN[k]} · 교사별 입력할 예상정답률<small>A~D ${S.unit==='1'?1:5}% 단위, E 1% 단위</small></h2></div>`;
+  e.tn.forEach((name,t)=>{const tc=LV.slice(0,n).map((_,l)=>o.r[l][t].reduce((a,v,ci)=>a+num(e.cats[ci][1])*num(v)/100,0));
+   h+=`<p class="cap" style="font-weight:700;color:#1d2b4f;margin-top:12px">${esc(name)}</p><div class="tw"><table class="rt" data-name="${esc(exN[k]+' '+name)}"><thead><tr><th rowspan="2">문항구분</th><th rowspan="2">난이도</th><th rowspan="2">배점합</th><th colspan="${n}">최소능력자 예상정답률(%)</th></tr><tr>${lvHead()}</tr></thead><tbody>
+   ${e.cats.map((c,ci)=>`<tr>${ci%3===0?`<td rowspan="3">${CT[ci][0]}</td>`:''}<td>${CT[ci][1]}</td><td>${esc(c[1])}</td>${LV.slice(0,n).map((_,l)=>`<td class="k">${o.r[l][t][ci]}</td>`).join('')}</tr>`).join('')}
+   </tbody><tfoot><tr><td colspan="3">${esc(name)} 분할점수</td>${tc.map(v=>`<td>${f2(v)}</td>`).join('')}</tr></tfoot></table></div>`});
+ });
+ h+=`<div class="btns" style="justify-content:flex-start;align-items:center;margin-top:16px"><span class="cap" style="margin:0">적용할 라운드</span><select class="req" id="rar" style="width:90px">${[...Array(nr+1)].map((_,i)=>`<option value="${i}"${R.ar===i?' selected':''}>${i<nr?i+1+'라운드':'새 라운드'}</option>`).join('')}</select><button class="bn" data-a="rvApply">교사별예상정답률입력에 적용</button><span class="cap" id="rvMsg" style="margin:0"></span></div>
+ <p class="cap">적용하면 역산한 시험의 선택한 라운드에 위 정답률이 들어가고, 그 라운드가 학기말 계산에 쓰이도록 확정됩니다. 최종값은 나이스 화면에서 꼭 확인하세요.</p>`;
+ return h;
+}
+function setTeachers(e,c){c=Math.min(Math.max(Math.round(c)||1,1),MAXT);while(e.tn.length<c){e.tn.push('교사'+(e.tn.length+1));e.rounds.forEach(R=>R.push(mat()))}while(e.tn.length>c){e.tn.pop();e.rounds.forEach(R=>R.pop())}}
+
+/* 렌더 */
+function render(){
+ steps();filter();
+ $('view').innerHTML=S.ui.step==='ex'?exView():S.ui.step==='pf'?pfView():S.ui.step==='rv'?rvView():fnView();
+ save();
+}
+function rerender(){const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;render();if(id&&$(id)){const el=$(id);el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}}
+
+document.addEventListener('input',ev=>{
+ const t=ev.target,id=t.id||'',v=t.value,e=S.ex[S.ui.k];let m;
+ if(id==='f_subj')S.subj=v;
+ else if(m=id.match(/^q_(\d)$/))e.cats[+m[1]][0]=v;
+ else if(m=id.match(/^p_(\d)$/))e.cats[+m[1]][1]=v;
+ else if(m=id.match(/^r_(\d+)_(\d)_(\d)$/))e.rounds[S.ui.round][+m[1]][+m[2]][+m[3]]=v;
+ else if(m=id.match(/^tn_(\d+)$/))e.tn[+m[1]]=v;
+ else if(m=id.match(/^d_(\d)$/)){e.d[+m[1]]=v;save();return}
+ else if(m=id.match(/^an_(\d+)$/))S.pf[+m[1]].n=v;
+ else if(m=id.match(/^am_(\d+)$/))S.pf[+m[1]].m=v;
+ else if(m=id.match(/^ac_(\d+)_(\d)$/))S.pf[+m[1]].c[+m[2]]=v;
+ else if(m=id.match(/^w_(\d)$/))S.w[+m[1]]=v;
+ else if(m=id.match(/^tg_(\d)$/)){S.tg=S.tg||[];S.tg[+m[1]]=v}
+ else if(id==='f_full')S.full=v;
+ else if(m=id.match(/^rq_(\d)_(\d)$/))S.ex[+m[1]].cats[+m[2]][0]=v;
+ else if(m=id.match(/^rp_(\d)_(\d)$/))S.ex[+m[1]].cats[+m[2]][1]=v;
+ else if(m=id.match(/^rT_(\d)$/))S.rv.T[+m[1]]=v;
+ else if(m=id.match(/^rX_(\d)_(\d)$/))S.rv.X[+m[1]][+m[2]]=v;
+ else if(id==='roster')S.roster=v;
+ else return;
+ if(/^(f_subj|tn_\d+|an_\d+)$/.test(id)){save();return}
+ if(ev.isComposing){save();return}
+ rerender();
+});
+document.addEventListener('compositionend',ev=>{if(ev.target.id==='roster')rerender()});
+document.addEventListener('change',ev=>{
+ const t=ev.target,id=t.id,u=S.ui;let m;
+ if(/^(f_subj|tn_\d+|an_\d+)$/.test(id)){render();return}
+ if(id==='f_year')S.year=t.value;else if(id==='f_sem')S.sem=t.value;else if(id==='f_grade')S.grade=t.value;
+ else if(id==='f_k'){u.k=+t.value;u.round=Math.min(u.round,S.ex[u.k].rounds.length-1);u.t=0}
+ else if(id==='f_round')u.round=+t.value;else if(id==='f_t')u.t=+t.value;
+ else if(t.name==='tp')S.type=t.value;
+ else if(t.name==='unit')S.unit=t.value;
+ else if(id==='rnd')S.rnd=t.checked;
+ else if(m=id&&id.match(/^rt_(\d)$/))setTeachers(S.ex[+m[1]],num(t.value));
+ else if(m=id&&id.match(/^ru_(\d)$/))S.rv.use[+m[1]]=t.value;
+ else if(t.name==='rtg')S.rv.tg=t.value;
+ else if(id==='rar')S.rv.ar=+t.value;
+ else if(id==='pfAll'){document.querySelectorAll('.pfc').forEach(c=>c.checked=t.checked);return}
+ else return;
+ render();
+});
+function download(name,rows){const csv='﻿'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function tableRows(tb){const out=[],span=[];for(const tr of tb.rows){const row=[];let ci=0;for(const td of tr.cells){while(span[ci]>0){row.push('');span[ci]--;ci++}const inp=td.querySelector('input:not([type=checkbox]):not([type=radio])');row.push(inp?inp.value:td.textContent.replace('▵','').trim());if(td.rowSpan>1)span[ci]=td.rowSpan-1;for(let x=1;x<td.colSpan;x++){row.push('');ci++}ci++}while(span[ci]>0){row.push('');span[ci]--;ci++}out.push(row)}return out}
+function summary(){const n=nL(),R=fin();return[`[${S.year}학년도 ${S.sem}학기 ${S.grade}학년 ${S.subj||'과목'}] 성취수준별 추정분할점수 (단위: 점)`,['고사/영역','반영비율',...LVF.slice(0,n)].join('\t'),['1차 시험',S.w[0],...R.slice(0,n).map(r=>f2(r.c0))].join('\t'),['2차 시험',S.w[1],...R.slice(0,n).map(r=>f2(r.c1))].join('\t'),['수행평가[전체영역]',S.w[2],...R.slice(0,n).map(r=>f2(r.p))].join('\t'),['학기말 최종','',...R.slice(0,n).map(r=>r.int)].join('\t')].join('\n')}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;const d=b.dataset,u=S.ui,e=S.ex[u.k],a=d.a;
+ if(d.step){u.step=d.step;render();return}
+ if(d.sub){u.sub=d.sub;render();return}
+ if(d.fsub){u.fsub=d.fsub;render();return}
+ if(b.id==='fold'){const f=$('filter');const h=f.style.display==='none';f.style.display=h?'':'none';b.textContent=h?'▼':'▲';return}
+ if(a==='query'){render();return}
+ if(a==='addR'){e.rounds.push(JSON.parse(JSON.stringify(e.rounds[e.rounds.length-1])));u.round=e.rounds.length-1;render();return}
+ if(a==='delR'){if(e.rounds.length<2)return;e.rounds.splice(u.round,1);if(e.fixed>=e.rounds.length)e.fixed=e.rounds.length-1;u.round=Math.max(0,u.round-1);render();return}
+ if(a==='addT'){if(e.tn.length>=MAXT)return;e.tn.push('교사'+(e.tn.length+1));e.rounds.forEach(R=>R.push(mat()));render();return}
+ if(a==='delT'){if(e.tn.length<2)return;const ti=+d.ti;e.tn.splice(ti,1);e.rounds.forEach(R=>R.splice(ti,1));render();return}
+ if(a==='dlg'){dlg();$('dlg').classList.add('on');return}
+ if(a==='dlgClose'){$('dlg').classList.remove('on');render();return}
+ if(a==='fix'){const r=document.querySelector('input[name=fx]:checked');if(r){if(r.value==='d')e.mode='d';else{e.mode='c';e.fixed=+r.value}}$('dlg').classList.remove('on');render();return}
+ if(a==='addA'){S.pf.push({n:'영역'+(S.pf.length+1),m:'',c:['','','','','']});render();return}
+ if(a==='delA'){const idx=[...document.querySelectorAll('.pfc:checked')].map(c=>+c.value);if(!idx.length)return;S.pf=S.pf.filter((_,i)=>!idx.includes(i));if(!S.pf.length)S.pf.push({n:'영역1',m:'',c:['','','','','']});render();return}
+ if(a==='csv'&&S.ui.step==='ex'&&S.ui.sub==='tc'){const rows=[];document.querySelectorAll('table.tt').forEach(t=>{rows.push(['교사',t.dataset.name]);rows.push(...tableRows(t));rows.push([])});download(`분할점수_${S.subj||'과목'}_교사별예상정답률.csv`,rows);return}
+ if(a==='csv'&&S.ui.step==='rv'){const rows=tableRows($('mainT'));document.querySelectorAll('table.rt').forEach(t=>{rows.push([]);rows.push([t.dataset.name]);rows.push(...tableRows(t))});download(`분할점수_${S.subj||'과목'}_정답률역산.csv`,rows);return}
+ if(a==='rvReset'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='한 번 더 누르면 모두 지웁니다';b.style.background='var(--red)';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='입력 초기화';b.style.background=''}},4000);return}
+  const k=S;S=blank();S.year=k.year;S.sem=k.sem;S.grade=k.grade;S.w=['','',''];S.pf=[{n:'영역1',m:'',c:['','','','','']}];S.rv.T=['','','','',''];S.ui.step='rv';render();return}
+ if(a==='rvPf'||a==='rvApply'){const P=rvPlan(),R=S.rv,done=[];
+  if(!P.pfFilled)S.pf.forEach((x,i)=>{x.c=x.c.map((v,l)=>l<P.n?String(P.pfS[i][l]):v)});
+  if(a==='rvApply')[0,1].forEach(k=>{if(P.fixed[k])return;const e=S.ex[k];while(e.rounds.length<=R.ar)e.rounds.push(e.tn.map(()=>mat()));const RR=e.rounds[R.ar];
+   e.tn.forEach((_,t)=>{for(let l=0;l<P.n;l++)for(let ci=0;ci<6;ci++)RR[t][l][ci]=String(P.ex[k].r[l][t][ci])});e.mode='c';e.fixed=R.ar;done.push(`${k+1}차 시험`)});
+  render();if(a==='rvApply'&&$('rvMsg'))$('rvMsg').textContent=done.length?`${done.join('·')} ${R.ar+1}라운드에 적용하고 확정했습니다${P.pfFilled?'':' (수행평가 제안값도 채움)'}.`:'역산할 시험이 없습니다.';return}
+ if(a==='csv'){const tb=$('mainT');if(tb)download(`분할점수_${S.subj||'과목'}_${b.closest('#view').querySelector('.sh h2').firstChild.textContent.trim()}.csv`,tableRows(tb));return}
+ if(a==='copySum'){navigator.clipboard.writeText(summary()).then(()=>$('cMsg').textContent='복사했습니다.').catch(()=>$('cMsg').textContent='복사가 막혔습니다.');return}
+ if(a==='exp'){const o=JSON.parse(JSON.stringify(S));delete o.roster;$('json').value=JSON.stringify(o);$('jMsg').textContent='내보냈습니다.';return}
+ if(a==='copyJ'){navigator.clipboard.writeText($('json').value).then(()=>$('jMsg').textContent='복사했습니다.').catch(()=>$('jMsg').textContent='글을 직접 선택해 복사하세요.');return}
+ if(a==='imp'){try{const o=JSON.parse($('json').value);if(!o.ex||!o.pf||!o.ex[0].rounds)throw 0;S={...blank(),...o,roster:S.roster};render();$('jMsg').textContent='적용했습니다.'}catch(x){$('jMsg').textContent='설정 형식이 올바르지 않습니다.'}return}
+ if(a==='reset'){S=sample();render();return}
+ if(a==='clear'){S=blank();render();return}
+});
+$('dlg').addEventListener('click',ev=>{if(ev.target.id==='dlg'){$('dlg').classList.remove('on');render()}});
+render();
+}
+</script>
 </body>
 </html>
