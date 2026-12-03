@@ -292,7 +292,7 @@ function rvView(){
  const P=rvPlan(),n=P.n,R=S.rv,ws=S.w.reduce((a,b)=>a+num(b),0),pm=S.pf.reduce((a,x)=>a+num(x.m),0);
  const exN=['1차 시험','2차 시험'],hdL=LV.slice(0,n).map((_,l)=>`<th>${LVF[l]}</th>`).join('');
  const nr=Math.max(S.ex[0].rounds.length,S.ex[1].rounds.length);
- let h=`<div class="btns"></div><div class="sh" style="margin-top:0"><p class="cap" style="margin:0">반영비율·문항정보·교사 수·수행평가·목표 분할점수를 넣으면, 목표가 나오도록 교사별로 입력할 최소능력자 예상정답률을 계산합니다. 여기서 고친 값은 다른 화면과 같은 값입니다.</p><button class="bg" data-a="rvReset" style="flex:none">입력 초기화</button></div>
+ let h=`<div class="btns"></div><div class="sh" style="margin-top:0"><p class="cap" style="margin:0">반영비율·문항정보·교사 수·수행평가·목표 분할점수를 넣으면, 목표가 나오도록 교사별로 입력할 최소능력자 예상정답률을 계산합니다. 여기서 고친 값은 다른 화면과 같은 값입니다.</p><span style="display:flex;gap:6px;flex:none"><a class="bx" href="estimated_cut_score.xlsx" download style="text-decoration:none">▦ 엑셀 계산기 받기</a><button class="bg" data-a="rvReset">입력 초기화</button></span></div>
  ${levelOpt(true)}
  <div class="sh" style="margin-top:18px"><h2>① 반영비율 · 교사 수</h2></div>
  <div class="tw"><table><thead><tr><th>고사/영역</th><th style="width:130px">반영비율(%)</th><th style="width:110px">교사 수</th><th>처리</th><th>현재 확정값 (${LVF.slice(0,n).join(' / ')})</th></tr></thead><tbody>
