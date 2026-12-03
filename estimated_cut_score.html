@@ -120,7 +120,11 @@ const tCut=(e,m)=>LV.map((_,l)=>e.cats.reduce((a,c,ci)=>a+num(c[1])*num(m[l][ci]
 function roundCut(e,ri){const R=(e.rounds[ri]||[]).filter(m=>m.some(r=>r.some(v=>v!==''&&v!=null)));if(!R.length)return[0,0,0,0,0];const p=R.map(m=>tCut(e,m));return LV.map((_,l)=>r2(p.reduce((a,v)=>a+v[l],0)/p.length))}
 const exCut=e=>e.mode==='d'?e.d.map(num):roundCut(e,Math.min(e.fixed,e.rounds.length-1));
 const pfCut=()=>LV.map((_,l)=>S.pf.reduce((a,x)=>a+num(x.c[l]),0));
-function fin(){const c0=exCut(S.ex[0]),c1=exCut(S.ex[1]),p=pfCut(),w=S.w.map(num);
+const pfMax=()=>S.pf.reduce((a,x)=>a+num(x.m),0);
+// 수행평가 원점수(영역 만점 합) → 학기말 반영 점수(반영비율)
+const pfK=()=>pfMax()>0?num(S.w[2])/pfMax():1;
+const pfTxt=()=>Math.abs(pfMax()-num(S.w[2]))<1e-9?'영역 합계':`영역 합계 × ${esc(S.w[2])}/${pfMax()}`;
+function fin(){const c0=exCut(S.ex[0]),c1=exCut(S.ex[1]),k=pfK(),p=pfCut().map(v=>v*k),w=S.w.map(num);
  return LV.map((_,l)=>{const raw=c0[l]*w[0]/F()+c1[l]*w[1]/F()+p[l];return{c0:c0[l],c1:c1[l],p:p[l],raw,int:rI(raw)}})}
 const srcTxt=e=>e.mode==='d'?'직접 입력값':`${Math.min(e.fixed,e.rounds.length-1)+1}라운드 확정`;
 
@@ -204,7 +208,7 @@ function pfView(){
  <div class="tw"><table id="mainT"><thead><tr><th rowspan="2" style="width:56px"><input type="checkbox" id="pfAll" aria-label="전체선택"></th><th rowspan="2">영역명</th><th rowspan="2">만점</th><th colspan="${n}">성취수준별 추정분할점수(점)</th></tr><tr>${lvHead()}</tr></thead><tbody>
  ${S.pf.map((a,i)=>`<tr><td><input type="checkbox" class="pfc" value="${i}" aria-label="선택"></td><td><input class="t" id="an_${i}" value="${esc(a.n)}"></td><td><input class="c" id="am_${i}" inputmode="decimal" value="${esc(a.m)}" style="max-width:90px"></td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="ac_${i}_${l}" inputmode="numeric" value="${esc(a.c[l])}"></td>`).join('')}</tr>`).join('')}
  </tbody><tfoot><tr><td></td><td>전체영역</td><td>${m}</td>${p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr></tfoot></table></div>
- ${m!==num(S.w[2])?`<p class="msg">영역 만점 합(${m})이 수행평가 반영비율(${esc(S.w[2])})과 다릅니다. 반영비율은 '학기말 추정분할점수산출'에서 바꿀 수 있습니다.</p>`:''}
+ ${m>0&&m!==num(S.w[2])?`<p class="cap">수행평가 만점 ${m}점을 반영비율 ${esc(S.w[2])}%로 환산해 학기말에 넣습니다 (전체영역 분할점수 × ${esc(S.w[2])}/${m}). 반영비율은 '학기말 추정분할점수산출'에서 바꿀 수 있습니다.</p>`:''}
  ${msg.length?`<p class="msg">${esc(msg.slice(0,6).join(' · '))}</p>`:''}
  <p class="cap">나이스 '전체영역'에는 영역별 분할점수를 더한 합계(맨 아래 줄)를 입력합니다.</p>`;
 }
@@ -218,7 +222,7 @@ function fnView(){
   <div class="tw"><table id="mainT"><thead><tr><th>고사/영역</th><th>산출 근거</th><th style="width:110px">반영비율(%)</th>${LV.slice(0,n).map((_,l)=>`<th>${LVF[l]}</th>`).join('')}</tr></thead><tbody>
   <tr><td>1차 시험</td><td>${srcTxt(S.ex[0])}</td><td><input class="c" id="w_0" inputmode="decimal" value="${esc(S.w[0])}"></td>${R.slice(0,n).map(r=>`<td>${f2(r.c0)}</td>`).join('')}</tr>
   <tr><td>2차 시험</td><td>${srcTxt(S.ex[1])}</td><td><input class="c" id="w_1" inputmode="decimal" value="${esc(S.w[1])}"></td>${R.slice(0,n).map(r=>`<td>${f2(r.c1)}</td>`).join('')}</tr>
-  <tr><td>수행평가[전체영역]</td><td>영역 합계</td><td><input class="c" id="w_2" inputmode="decimal" value="${esc(S.w[2])}"></td>${R.slice(0,n).map(r=>`<td>${f2(r.p)}</td>`).join('')}</tr>
+  <tr><td>수행평가[전체영역]</td><td>${pfTxt()}</td><td><input class="c" id="w_2" inputmode="decimal" value="${esc(S.w[2])}"></td>${R.slice(0,n).map(r=>`<td>${f2(r.p)}</td>`).join('')}</tr>
   <tr><td>합산(반올림 전)</td><td></td><td>${ws}</td>${R.slice(0,n).map(r=>`<td>${r.raw.toFixed(3)}</td>`).join('')}</tr>
   <tr class="tot"><td>학기말 최종</td><td></td><td></td>${R.slice(0,n).map(r=>`<td style="font-size:16px;color:#1f3d7a">${r.int}</td>`).join('')}</tr>
   <tr><td>고정분할점수</td><td></td><td></td>${FIX.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr></tbody></table></div>
@@ -233,14 +237,14 @@ function fnView(){
  }else if(u.fsub==='stu'){
   const cuts=R.slice(0,n).map(r=>r.int),nm=['A','B','C','D','E','미도달'],top=n===5?6:5,rd=S.rnd!==false;
   const rows=(S.roster||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(line=>{const tk=line.split(/[\t,]+|\s+/),v=[];while(tk.length&&v.length<3&&isFinite(parseFloat(tk[tk.length-1])))v.unshift(parseFloat(tk.pop()));if(v.length<3)return null;
-   const tot=v[0]*num(S.w[0])/F()+v[1]*num(S.w[1])/F()+v[2],cmp=rd?rI(tot):tot;let g=cuts.findIndex(c=>cmp>=c);if(g<0)g=n;return{n:tk.join(' ')||'-',v,tot,cmp,g}}).filter(Boolean);
+   const tot=v[0]*num(S.w[0])/F()+v[1]*num(S.w[1])/F()+v[2]*pfK(),cmp=rd?rI(tot):tot;let g=cuts.findIndex(c=>cmp>=c);if(g<0)g=n;return{n:tk.join(' ')||'-',v,tot,cmp,g}}).filter(Boolean);
   const cnt=Array(top).fill(0);rows.forEach(r=>cnt[r.g]++);
   h+=`<div class="sh"><h2>학생점수점검<small>${rows.length}명</small></h2>${rows.length?'<button class="bx" data-a="csv">▦ 엑셀다운로드</button>':''}</div>
   <p class="cap">엑셀에서 '이름 · 1차 · 2차 · 수행' 네 열을 복사해 붙여넣으세요. 이 브라우저 밖으로 나가지 않습니다.</p>
   <textarea id="roster" placeholder="홍길동	85	78	27">${esc(S.roster||'')}</textarea>
   <div class="opt" style="margin-top:8px"><label><input type="checkbox" id="rnd"${rd?' checked':''}>학생 합산점수도 정수로 반올림해 비교</label></div>
   ${rows.length?`<div class="tw" style="margin:10px 0"><table><thead><tr>${nm.slice(0,top).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody><tr>${cnt.map(c=>`<td>${c}명 (${(c/rows.length*100).toFixed(1)}%)</td>`).join('')}</tr></tbody></table></div>
-  <div class="tw"><table id="mainT"><thead><tr><th>이름</th><th>1차</th><th>2차</th><th>수행</th><th>합산</th><th>판정 점수</th><th>성취도</th><th>다음 수준까지</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td>${r.v.map(x=>`<td>${x}</td>`).join('')}<td>${r.tot.toFixed(2)}</td><td>${rd?r.cmp:r.cmp.toFixed(2)}</td><td class="k">${nm[r.g]}</td><td>${r.g>0?+(cuts[r.g-1]-r.cmp).toFixed(2)+'점':'-'}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+  <div class="tw"><table id="mainT"><thead><tr><th>이름</th><th>1차</th><th>2차</th><th>수행(원점수)</th><th>합산</th><th>판정 점수</th><th>성취도</th><th>다음 수준까지</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.n)}</td>${r.v.map(x=>`<td>${x}</td>`).join('')}<td>${r.tot.toFixed(2)}</td><td>${rd?r.cmp:r.cmp.toFixed(2)}</td><td class="k">${nm[r.g]}</td><td>${r.g>0?+(cuts[r.g-1]-r.cmp).toFixed(2)+'점':'-'}</td></tr>`).join('')}</tbody></table></div>`:''}`;
  }else{
   h+=`<div class="sh"><h2>설정 저장·불러오기</h2></div><p class="cap">'내보내기'로 나온 글을 복사해 두었다가, 다른 컴퓨터나 동료 선생님 파일에서 붙여넣고 '적용'하면 같은 값이 들어갑니다. 학생 점수는 내보내지 않습니다.</p>
   <div class="btns" style="justify-content:flex-start"><button class="bn" data-a="exp">내보내기</button><button class="bg" data-a="copyJ">복사</button><button class="bg" data-a="imp">적용</button><button class="bg" data-a="reset">예시 값으로 초기화</button><button class="bg" data-a="clear">빈 칸으로 시작</button></div>
@@ -279,14 +283,14 @@ function rvPlan(){
  const p=LV.map((_,l)=>pfS.reduce((a,x)=>a+num(x[l]),0));
  const ex=[null,null],fixed=[0,1].map(k=>R.use[k]==='fix');
  const fx=k=>exCut(S.ex[k]);
- const tgOf=(k,l,other)=>{if(R.tg!=='fin')return num(R.X[k][l]);const rest=num(R.T[l])-p[l];
+ const tgOf=(k,l,other)=>{if(R.tg!=='fin')return num(R.X[k][l]);const rest=num(R.T[l])-p[l]*pfK();
   if(other==null)return fixed[1-k]?(rest-fx(1-k)[l]*w[1-k]/FF)*FF/(w[k]||1):rest*FF/((w[0]+w[1])||1);
   return(rest-other[l]*w[1-k]/FF)*FF/(w[k]||1)};
  const order=fixed[0]?[1]:fixed[1]?[0]:[0,1];
  order.forEach((k,i)=>{const other=i?ex[order[0]].a:null;const X=LV.slice(0,n).map((_,l)=>tgOf(k,l,other));
   const o=solveExam(S.ex[k],X);X.forEach((x,l)=>{if(x<0||x>o.max+1e-9)warn.push(`${k+1}차 ${LVF[l]}: 필요한 분할점수 ${f2(x)}점은 0~${f2(o.max)}점 범위 밖이라 맞출 수 없습니다.`)});ex[k]=o});
  const a=k=>fixed[k]?fx(k):ex[k].a;
- const fin=LV.slice(0,n).map((_,l)=>{const raw=a(0)[l]*w[0]/FF+a(1)[l]*w[1]/FF+p[l];return{raw,int:rI(raw)}});
+ const fin=LV.slice(0,n).map((_,l)=>{const raw=a(0)[l]*w[0]/FF+a(1)[l]*w[1]/FF+p[l]*pfK();return{raw,int:rI(raw)}});
  return{n,p,pfS,pfFilled,ex,fixed,a,fin,warn}}
 function rvView(){
  const P=rvPlan(),n=P.n,R=S.rv,ws=S.w.reduce((a,b)=>a+num(b),0),pm=S.pf.reduce((a,x)=>a+num(x.m),0);
@@ -309,7 +313,7 @@ function rvView(){
  <div class="tw"><table><thead><tr><th rowspan="2" style="width:56px"><input type="checkbox" id="pfAll" aria-label="전체선택"></th><th rowspan="2">영역명</th><th rowspan="2">배점(만점)</th><th colspan="${n}">영역별 분할점수 (비우면 자동 제안)</th></tr><tr>${lvHead()}</tr></thead><tbody>
  ${S.pf.map((a,i)=>`<tr><td><input type="checkbox" class="pfc" value="${i}" aria-label="선택"></td><td><input class="t" id="an_${i}" value="${esc(a.n)}"></td><td><input class="c" id="am_${i}" inputmode="decimal" value="${esc(a.m)}" style="max-width:90px"></td>${LV.slice(0,n).map((_,l)=>`<td><input class="c" id="ac_${i}_${l}" inputmode="numeric" value="${esc(a.c[l])}" placeholder="${esc(P.pfS[i][l])}"></td>`).join('')}</tr>`).join('')}
  </tbody><tfoot><tr><td></td><td>전체영역</td><td>${pm}</td>${P.p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr></tfoot></table></div>
- ${pm!==num(S.w[2])?`<p class="msg">영역 배점 합(${pm})이 수행평가 반영비율(${esc(S.w[2])})과 다릅니다.</p>`:''}
+ ${pm>0&&pm!==num(S.w[2])?`<p class="cap">수행평가 만점 ${pm}점은 반영비율 ${esc(S.w[2])}%로 환산합니다 (× ${esc(S.w[2])}/${pm}).</p>`:''}
  ${P.pfFilled?'':`<p class="cap">빈 칸은 목표 비율에 맞춘 제안값(흐린 숫자)으로 계산했습니다. <button class="bg" data-a="rvPf" style="height:26px">제안값을 수행평가에 채우기</button></p>`}
  <div class="sh" style="margin-top:18px"><h2>④ 원하는 추정분할점수</h2></div>
  <div class="opt"><span><b>*목표 기준</b><label><input type="radio" name="rtg" value="fin"${R.tg==='fin'?' checked':''}>학기말 분할점수(정수)</label><label><input type="radio" name="rtg" value="ex"${R.tg==='ex'?' checked':''}>시험별 분할점수</label></span></div>
@@ -320,7 +324,7 @@ function rvView(){
  <div class="sh" style="margin-top:26px"><h2>⑤ 역산 결과</h2><button class="bx" data-a="csv">▦ 엑셀다운로드</button></div>
  <div class="tw"><table id="mainT"><thead><tr><th>구분</th>${hdL}</tr></thead><tbody>
  ${R.tg==='fin'?`<tr><td>학기말 목표</td>${LV.slice(0,n).map((_,l)=>`<td>${esc(R.T[l])}</td>`).join('')}</tr>`:''}
- <tr><td>수행평가[전체영역]</td>${P.p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr>
+ <tr><td>수행평가[전체영역]</td>${P.p.slice(0,n).map(v=>`<td>${v}</td>`).join('')}</tr>${Math.abs(pfK()-1)>1e-9?`<tr><td>수행평가 학기말 반영(× ${esc(S.w[2])}/${pfMax()})</td>${P.p.slice(0,n).map(v=>`<td>${f2(v*pfK())}</td>`).join('')}</tr>`:''}
  ${[0,1].map(k=>`${P.fixed[k]?'':`<tr><td>${exN[k]} 필요 분할점수</td>${P.ex[k].X.map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`}<tr><td>${exN[k]} ${P.fixed[k]?'확정값':'역산 결과(평균)'}</td>${P.a(k).slice(0,n).map(v=>`<td>${f2(v)}</td>`).join('')}</tr>`).join('')}
  <tr><td>학기말 합산(반올림 전)</td>${P.fin.map(f=>`<td>${f.raw.toFixed(3)}</td>`).join('')}</tr>
  <tr class="tot"><td>학기말 최종</td>${P.fin.map((f,l)=>`<td style="font-size:16px;color:#1f3d7a">${f.int}${R.tg==='fin'?(f.int===rI(num(R.T[l]))?' <span style="color:var(--green)">✓</span>':' <span style="color:var(--warn)">≠목표</span>'):''}</td>`).join('')}</tr></tbody></table></div>
